@@ -218,6 +218,25 @@ See [Client grant restrictions](../../docs/client-grants.md) for server, connect
 
 See [ID-JAG issuance](../../docs/id-jag.md) for client policies, audience client IDs, and staged activation. Off by default; it requires a released Dex image containing giantswarm/dex#109 and its upstream security follow-ups. This configures issuance at Dex; clients and Resource Authorization Servers implement redemption separately.
 
+### Static users
+
+Without an upstream identity provider, such as on an air-gapped cluster, Dex can sign people in from its own user database. `oidc.passwordDB.enabled` turns it on, and `oidc.passwordDB.staticPasswords` lists the users. A user's bcrypt password hash is never a value: Dex reads it at start-up from the environment variable `hashFromEnv` names, set from a Secret in Dex's namespace:
+
+```yaml
+oidc:
+  passwordDB:
+    enabled: true
+    staticPasswords:
+      - email: tester@example.com
+        username: tester
+        userID: 6b9a3f1e-0c55-4b8e-9d0e-2f1f6f0f7a11
+        hashFromEnv: DEX_TESTER_HASH
+dex:
+  envFrom:
+    - secretRef:
+        name: dex-static-users   # key DEX_TESTER_HASH: the output of `htpasswd -nbBC 10 "" '<password>' | cut -d: -f2`
+```
+
 ### Static clients
 
 In addition to a few pre-defined static clients Dex app supports the possibility to define custom static clients as well.

@@ -178,42 +178,23 @@ As a result, you should see Dex deployed in your workload cluster.
 Dex app exposes a web interface, which is accessible over https. Therefore, it creates an ingress, which needs to be configured with a TLS certificate signed by a certification authority, which needs to be trusted by the browsers.
 The app consists of several components, which also need to be able to communicate with each other internally over https. So the certification authority signing the certificates needs to be trusted by the individual app components as well.
 
-In case a custom certification authority is used, it needs to be exposed to the individual app components and set as trusted, otherwise the components will not be able to communicate with each other and the app may not work as expected.
-Based on the cluster setup, this can be achieved by providing an additional set of values to the app configuration:
-
-1. Add a base64-encoded certificate of the certification authority to the User Values configmap or secret. This option is useful when using custom, self-signed certificates in a cluster:
+By default, the app will use cert-manager to issue a TLS certificate signed by Let's Encrypt. To use a custom cert-manager ClusterIssuer, change the value of the `ingress.tls.clusterIssuer` property in the user values.
 
 ```yaml
 ingress:
   tls:
-    letsencrypt: false
-    caPemB64: "base64-encoded CA certificate"
+    clusterIssuer: my-custom-cluster-issuer
 ```
 
-2. Provide a reference to an existing Secret resource, which contains the custom certification authority. This option is useful for cluster setup, where TLS certificates signed by a custom certification authority are provided by an external service:
+To disable the automatic certificate generation by cert-manager and use a custom TLS certificate instead, set the `ingress.tls.clusterIssuer` property to a falsy value (for example an empty string) in the user values:
 
 ```yaml
 ingress:
   tls:
-    letsencrypt: false
-
-trustedRootCA:
-  name: "name-of-the property-in-the-secret"
-  secretName: "name-of-the-custom-ca-secret"
+    clusterIssuer: ""
 ```
 
-3. When disabling `letsencrypt`, a secret called `dex-tls` will be created and propagated with the b64-encoded values provided by the user.
-Alternatively, the user can manage the creation of this secret by themselves and enable its usage like so:
-
-```yaml
-ingress:
-  tls:
-    letsencrypt: false
-    externalSecret:
-      enabled: true
-```
-
-The following secret then needs to be applied to the namespace `dex` is running in:
+Then create a Secret in the `dex` namespace, which contains the TLS certificate and private key in the following format:
 
 ```yaml
 apiVersion: v1
@@ -225,6 +206,28 @@ data:
   ca.crt: ...
   tls.crt: ...
   tls.key: ...
+```
+
+In case a custom certification authority is used, it needs to be exposed to the individual app components and set as trusted, otherwise the components will not be able to communicate with each other and the app may not work as expected. This can be achieved by providing an additional set of values to the app configuration:
+
+Provide a reference to an existing Secret resource, which contains the custom certification authority:
+
+```yaml
+trustedRootCA:
+  name: ca.crt
+  secretName: "name-of-the-custom-ca-secret"
+```
+
+The referenced Secret needs to be created in the `dex` namespace and contain the custom CA certificate in a property with a name matching the one set in the user values (`trustedRootCA.name`):
+
+```yaml
+apiVersion: v1
+kind: Secret
+type: Opaque
+metadata:
+  name: name-of-the-custom-ca-secret
+data:
+  ca.crt: ...
 ```
 
 ### Proxy configuration
@@ -376,8 +379,8 @@ oidc:
 
 - A pre-defined client (`gitopsui`, `muster`, `mcpKubernetes`, `mcpCapi`, `mcpPrometheus`) with both `clientSecret` and `clientSecretRef` uses the reference and ignores the inline value, so a client moves from an inline secret to a referenced Secret by adding the reference where the plaintext values live, even while the encrypted values still carry the old inline secret; the release notes (`helm get notes`) name the client until the inline value is deleted. One with a `clientID` and neither is left out of the configuration and named in the release notes, so values shared by several installations can declare a client whose secret only some of them carry. An extra static client that is not `public` needs exactly one of the inline secret and the reference; so does `dexK8SAuthenticator`, whose `clientSecret` has a chart default: its `clientSecretRef` goes together with `clientSecret: ""`. Both on one of those fails the render naming the client.
 - `secretRef` needs a literal `id` (not `idEnv`), and two client ids must not map to the same variable name.
-- A referenced Secret or key that does not exist keeps the dex pod from starting (`CreateContainerConfigError`) instead of running the client with an empty secret.
-- dex reads the environment at start-up: a rotated referenced Secret takes effect on the next roll of the dex Deployment (for example `kubectl -n <namespace> rollout restart deployment dex`).
+- A referenced Secret or key that does not exist keeps the dex pod from starting (the projected volume and the environment variable both name it) instead of running the client with an empty secret.
+- A rotated referenced Secret reaches dex without any other change: dex reads the environment only at start-up, so the chart also projects every referenced Secret into the container as a file named like the client's variable (under `/etc/dex-client-secrets`) and the liveness probe, after the upstream `/healthz/live` check, compares each file with the variable. The kubelet rewrites the files about a minute after the Secret changed, the probe fails naming the variable (`the referenced Secret behind DEX_CLIENT_SECRET_<ID> changed: restarting dex to load it` in the pod's events), the container restarts and dex starts with the new secret. This is a container restart, not a roll of the Deployment: the restart count grows by one and a single-replica dex is unavailable for the seconds the restart takes. Clients with an inline secret change through the configuration and its `checksum/config` roll as before.
 
 ## Update Process
 

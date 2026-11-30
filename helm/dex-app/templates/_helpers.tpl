@@ -197,6 +197,9 @@ variable the Deployment sets from that Secret; dex reads it at start-up.
     {{- $extraStaticClients := list nil -}}
     {{- range . -}}
       {{- $client := omit . "trustedPeerOf" -}}
+      {{- if not $client.grantTypes -}}
+        {{- $client = set $client "grantTypes" (include "dex.staticClient.defaultGrantTypes" . | fromJsonArray) -}}
+      {{- end -}}
       {{- if .secretRef -}}
         {{- $client = set (omit $client "secretRef") "secretEnv" (include "dex.staticClient.secretEnvName" .id) -}}
       {{- end -}}
@@ -228,8 +231,16 @@ secret: {{ .client.clientSecret }}
 {{- end -}}
 {{- end -}}
 
+{{/*
+Grant types a static client gets when it lists none: every grant but
+client_credentials, so only a client that lists client_credentials can use it.
+*/}}
+{{- define "dex.staticClient.defaultGrantTypes" -}}
+{{- list "authorization_code" "refresh_token" "implicit" "password" "urn:ietf:params:oauth:grant-type:device_code" "urn:ietf:params:oauth:grant-type:token-exchange" | toJson -}}
+{{- end -}}
+
 {{- define "dex.staticClient.authorization" -}}
-grantTypes: {{ (.grantTypes | default (list "authorization_code" "refresh_token" "implicit" "password" "urn:ietf:params:oauth:grant-type:device_code" "urn:ietf:params:oauth:grant-type:token-exchange")) | toJson }}
+grantTypes: {{ .grantTypes | default (include "dex.staticClient.defaultGrantTypes" . | fromJsonArray) | toJson }}
 {{- with .allowedConnectors }}
 allowedConnectors: {{ . | toJson }}
 {{- end }}

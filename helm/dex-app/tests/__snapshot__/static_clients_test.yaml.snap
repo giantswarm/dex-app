@@ -80,15 +80,36 @@ renders the configuration and the container environment of inline clients unchan
         - mcp-kubernetes
         - muster
         grantTypes: ["authorization_code","refresh_token","implicit","password","urn:ietf:params:oauth:grant-type:device_code","urn:ietf:params:oauth:grant-type:token-exchange"]
-      - id: extra-confidential
+      - grantTypes:
+        - authorization_code
+        - refresh_token
+        - implicit
+        - password
+        - urn:ietf:params:oauth:grant-type:device_code
+        - urn:ietf:params:oauth:grant-type:token-exchange
+        id: extra-confidential
         name: Extra confidential
         redirectURIs:
         - https://extra.example.test/callback
         secret: extra-confidential-secret
-      - id: extra-public
+      - grantTypes:
+        - authorization_code
+        - refresh_token
+        - implicit
+        - password
+        - urn:ietf:params:oauth:grant-type:device_code
+        - urn:ietf:params:oauth:grant-type:token-exchange
+        id: extra-public
         name: Extra public
         public: true
-      - idEnv: EXTRA_CLIENT_ID
+      - grantTypes:
+        - authorization_code
+        - refresh_token
+        - implicit
+        - password
+        - urn:ietf:params:oauth:grant-type:device_code
+        - urn:ietf:params:oauth:grant-type:token-exchange
+        idEnv: EXTRA_CLIENT_ID
         name: Extra from the environment
         redirectURIs:
         - https://env.example.test/callback

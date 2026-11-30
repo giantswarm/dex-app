@@ -83,3 +83,15 @@ tests:
           grantTypes: [not-a-grant]
     asserts:
       - failedTemplate: {}
+
+  - it: gives an extra client without grants every grant but client credentials
+    set:
+      oidc.grantTypes: [authorization_code, client_credentials]
+      oidc.extraStaticClients:
+        - id: federation
+          secret: test-secret
+          redirectURIs: [https://spoke.example.test/callback]
+    asserts:
+      - matchRegex:
+          path: stringData["config.yaml"]
+          pattern: 'grantTypes:\n  - authorization_code\n  - refresh_token\n  - implicit\n  - password\n  - urn:ietf:params:oauth:grant-type:device_code\n  - urn:ietf:params:oauth:grant-type:token-exchange\n  id: federation'

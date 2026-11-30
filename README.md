@@ -275,8 +275,9 @@ oidc:
     - client_credentials
 ```
 
-Each client's `grantTypes` further restricts the server-wide list. Built-in clients always
-exclude `client_credentials`; configure an extra application client to use that grant.
+Each client's `grantTypes` further restricts the server-wide list. A client without
+`grantTypes`, built-in or extra, gets every grant but `client_credentials`, so only an extra
+client that lists `client_credentials` can use it. Built-in clients cannot list it.
 See [Client grant restrictions](docs/client-grants.md).
 
 A connector can be limited to some grants with its own `grantTypes`, for example an `oidc`

@@ -1,17 +1,16 @@
 # Client grant restrictions
 
-The Dex image must carry [per-client grant restrictions](https://github.com/giantswarm/dex/pull/106)
-before enabling `client_credentials`. The chart's release pin must include that change.
+Each static client gets a `grantTypes` list, Dex's per-client grant restriction. Dex
+refuses any other grant for that client with `unauthorized_client`. The list only
+narrows `oidc.grantTypes`; it never enables a grant the installation leaves off.
 
-`oidc.staticClients.<name>.grantTypes` restricts a built-in client. An empty list
-preserves all server-enabled grants except `client_credentials`. The schema rejects
-`client_credentials` on built-in clients, including `dexK8SAuthenticator`.
-`allowedConnectors` on the same client restricts its authentication connectors;
-an empty list leaves connector selection unrestricted.
-
-An extra client's `grantTypes` is passed to Dex in both map and list form.
-Omitted or empty lists preserve Dex's legacy policy, so give every confidential
-extra client an explicit list before enabling application grants server-wide.
+- A built-in client (`oidc.staticClients.<name>`) without `grantTypes` gets every grant
+  but `client_credentials`. The schema refuses `client_credentials` on a built-in
+  client, `dexK8SAuthenticator` included.
+- An extra client (`oidc.extraStaticClients`, list or map form) without `grantTypes`
+  gets the same list. An application that needs `client_credentials` lists it.
+- `allowedConnectors` on a built-in client limits the connectors it signs in through.
+  Empty allows every connector.
 
 ```yaml
 oidc:
@@ -33,6 +32,9 @@ oidc:
       grantTypes: [client_credentials]
 ```
 
-`client_credentials` represents an application, with resource permissions decided
-by RBAC. It supplies no end-user identity. Session references and request metadata
-are not authorization evidence.
+A `client_credentials` token identifies the application, not a person. What it may
+do is decided by the RBAC of the service it calls.
+
+The Dex image must support per-client `grantTypes`. An older image ignores the field
+and lets every confidential client use `client_credentials` once `oidc.grantTypes`
+lists it.

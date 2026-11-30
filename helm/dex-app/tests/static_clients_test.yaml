@@ -40,7 +40,7 @@ tests:
       - template: templates/secret-gs.yaml
         matchRegex:
           path: stringData["config.yaml"]
-          pattern: "- id: platform-manager\n(  .*\n)*  secretEnv: DEX_CLIENT_SECRET_PLATFORM_MANAGER\n"
+          pattern: "  id: platform-manager\n(  .*\n)*  secretEnv: DEX_CLIENT_SECRET_PLATFORM_MANAGER\n"
       - template: templates/secret-gs.yaml
         notMatchRegex:
           path: stringData["config.yaml"]
@@ -105,7 +105,7 @@ tests:
       - template: templates/secret-gs.yaml
         matchRegex:
           path: stringData["config.yaml"]
-          pattern: "- id: public-client\n  name: Public client\n  public: true\n"
+          pattern: "  id: public-client\n  name: Public client\n  public: true\n"
 
   - it: fails naming the client when an extra client sets both secret and secretRef
     set:
@@ -399,11 +399,11 @@ tests:
       - template: templates/secret-gs.yaml
         matchRegex:
           path: stringData["config.yaml"]
-          pattern: "- id: federation-spoke\n(  .*\n)*  secretEnv: DEX_CLIENT_SECRET_FEDERATION_SPOKE\n"
+          pattern: "  id: federation-spoke\n(  .*\n)*  secretEnv: DEX_CLIENT_SECRET_FEDERATION_SPOKE\n"
       - template: templates/secret-gs.yaml
         matchRegex:
           path: stringData["config.yaml"]
-          pattern: "- id: manual-tool\n"
+          pattern: "  id: manual-tool\n"
       - template: templates/deployment.yaml
         contains:
           path: spec.template.spec.containers[0].env
@@ -428,7 +428,7 @@ tests:
       - template: templates/secret-gs.yaml
         matchRegex:
           path: stringData["config.yaml"]
-          pattern: "- id: federation-spoke\n"
+          pattern: "  id: federation-spoke\n"
       - template: templates/secret-gs.yaml
         notMatchRegex:
           path: stringData["config.yaml"]

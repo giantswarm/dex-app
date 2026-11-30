@@ -706,15 +706,10 @@
                   "$ref": "#/definitions/staticClientSecretRef"
                 },
                 "grantTypes": {
-                  "$ref": "#/definitions/staffClientGrantTypes"
+                  "$ref": "#/definitions/builtInClientGrantTypes"
                 },
                 "allowedConnectors": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "uniqueItems": true
+                  "$ref": "#/definitions/allowedConnectors"
                 }
               }
             },
@@ -728,15 +723,10 @@
                   "type": "string"
                 },
                 "grantTypes": {
-                  "$ref": "#/definitions/staffClientGrantTypes"
+                  "$ref": "#/definitions/builtInClientGrantTypes"
                 },
                 "allowedConnectors": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "uniqueItems": true
+                  "$ref": "#/definitions/allowedConnectors"
                 }
               }
             },
@@ -750,15 +740,10 @@
                   "type": "string"
                 },
                 "grantTypes": {
-                  "$ref": "#/definitions/staffClientGrantTypes"
+                  "$ref": "#/definitions/builtInClientGrantTypes"
                 },
                 "allowedConnectors": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "uniqueItems": true
+                  "$ref": "#/definitions/allowedConnectors"
                 }
               }
             },
@@ -772,15 +757,10 @@
                   "type": "string"
                 },
                 "grantTypes": {
-                  "$ref": "#/definitions/staffClientGrantTypes"
+                  "$ref": "#/definitions/builtInClientGrantTypes"
                 },
                 "allowedConnectors": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "uniqueItems": true
+                  "$ref": "#/definitions/allowedConnectors"
                 }
               }
             },
@@ -797,15 +777,10 @@
                   "$ref": "#/definitions/staticClientSecretRef"
                 },
                 "grantTypes": {
-                  "$ref": "#/definitions/staffClientGrantTypes"
+                  "$ref": "#/definitions/builtInClientGrantTypes"
                 },
                 "allowedConnectors": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "uniqueItems": true
+                  "$ref": "#/definitions/allowedConnectors"
                 }
               }
             },
@@ -834,15 +809,10 @@
                   "$ref": "#/definitions/staticClientSecretRef"
                 },
                 "grantTypes": {
-                  "$ref": "#/definitions/staffClientGrantTypes"
+                  "$ref": "#/definitions/builtInClientGrantTypes"
                 },
                 "allowedConnectors": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "uniqueItems": true
+                  "$ref": "#/definitions/allowedConnectors"
                 }
               }
             },
@@ -871,15 +841,10 @@
                   "$ref": "#/definitions/staticClientSecretRef"
                 },
                 "grantTypes": {
-                  "$ref": "#/definitions/staffClientGrantTypes"
+                  "$ref": "#/definitions/builtInClientGrantTypes"
                 },
                 "allowedConnectors": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "uniqueItems": true
+                  "$ref": "#/definitions/allowedConnectors"
                 }
               }
             },
@@ -908,15 +873,10 @@
                   "$ref": "#/definitions/staticClientSecretRef"
                 },
                 "grantTypes": {
-                  "$ref": "#/definitions/staffClientGrantTypes"
+                  "$ref": "#/definitions/builtInClientGrantTypes"
                 },
                 "allowedConnectors": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "uniqueItems": true
+                  "$ref": "#/definitions/allowedConnectors"
                 }
               }
             },
@@ -945,27 +905,18 @@
                   "$ref": "#/definitions/staticClientSecretRef"
                 },
                 "grantTypes": {
-                  "$ref": "#/definitions/staffClientGrantTypes"
+                  "$ref": "#/definitions/builtInClientGrantTypes"
                 },
                 "allowedConnectors": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "uniqueItems": true
+                  "$ref": "#/definitions/allowedConnectors"
                 }
               }
             }
           }
         },
         "extraStaticClients": {
-          "type": [
-            "array",
-            "object",
-            "null"
-          ],
-          "description": "Extra static clients: a list, or a map keyed by client id so entries from several values sources merge by id.",
+          "type": ["array", "object", "null"],
+          "description": "Extra static clients: a list, or a map keyed by client id so entries from several values sources merge by id. A client without grantTypes gets every grant but client_credentials.",
           "items": {
             "type": "object",
             "properties": {
@@ -1127,11 +1078,7 @@
     },
     "architecture": {
       "type": "string",
-      "enum": [
-        "",
-        "amd64",
-        "arm64"
-      ]
+      "enum": ["", "amd64", "arm64"]
     },
     "deployDexK8SAuthenticator": {
       "type": "boolean",
@@ -1239,11 +1186,7 @@
       "uniqueItems": true
     },
     "connectors": {
-      "type": [
-        "object",
-        "array",
-        "null"
-      ],
+      "type": ["object", "array", "null"],
       "description": "Connectors keyed by id, or a list of connectors with an id per entry.",
       "additionalProperties": {
         "$ref": "#/definitions/connector"
@@ -1281,25 +1224,13 @@
           "description": "Grant types this connector may be used with (Dex's connector grantTypes); empty allows every connector grant type. The client_credentials grant uses no connector and is not allowed here."
         }
       },
-      "required": [
-        "id"
-      ],
+      "required": ["id"],
       "anyOf": [
-        {
-          "required": [
-            "config"
-          ]
-        },
-        {
-          "required": [
-            "connectorConfig"
-          ]
-        }
+        {"required": ["config"]},
+        {"required": ["connectorConfig"]}
       ],
       "dependencies": {
-        "clientSecretRef": [
-          "config"
-        ]
+        "clientSecretRef": ["config"]
       },
       "additionalProperties": true
     },
@@ -1316,10 +1247,7 @@
           "minLength": 1
         }
       },
-      "required": [
-        "name",
-        "key"
-      ],
+      "required": ["name", "key"],
       "additionalProperties": false
     },
     "connector": {
@@ -1353,26 +1281,13 @@
           "description": "Grant types this connector may be used with (Dex's connector grantTypes); empty allows every connector grant type. The client_credentials grant uses no connector and is not allowed here."
         }
       },
-      "required": [
-        "connectorType",
-        "connectorName"
-      ],
+      "required": ["connectorType", "connectorName"],
       "anyOf": [
-        {
-          "required": [
-            "config"
-          ]
-        },
-        {
-          "required": [
-            "connectorConfig"
-          ]
-        }
+        {"required": ["config"]},
+        {"required": ["connectorConfig"]}
       ],
       "dependencies": {
-        "clientSecretRef": [
-          "config"
-        ]
+        "clientSecretRef": ["config"]
       },
       "additionalProperties": false
     },
@@ -1393,21 +1308,18 @@
       ],
       "additionalProperties": false
     },
-    "staffClientGrantTypes": {
+    "builtInClientGrantTypes": {
+      "$ref": "#/definitions/connectorGrantTypes",
+      "description": "Grant types a built-in client may use: any but client_credentials. Empty gives the client every grant but client_credentials."
+    },
+    "allowedConnectors": {
       "type": "array",
       "items": {
         "type": "string",
-        "enum": [
-          "authorization_code",
-          "refresh_token",
-          "implicit",
-          "password",
-          "urn:ietf:params:oauth:grant-type:device_code",
-          "urn:ietf:params:oauth:grant-type:token-exchange"
-        ]
+        "minLength": 1
       },
       "uniqueItems": true,
-      "description": "Built-in clients cannot use client_credentials. Empty preserves all other server-enabled grants."
+      "description": "Connectors the client may authenticate through (Dex allowedConnectors). Empty allows every connector."
     }
   }
 }

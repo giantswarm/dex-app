@@ -14,7 +14,7 @@ helpers in _helpers.tpl).
 
 `cluster.proxy` is the proxy the platform sets for a cluster behind one; dex
 reaches the upstream identity providers through it. Its variables come before
-`dex.envVars`, so an entry there with the same name wins.
+`dex.env` and `dex.envVars`, whose entries take precedence without duplicate names.
 
 `architecture` is merged into the subchart's nodeSelector and tolerations here
 because the subchart cannot see parent values.
@@ -34,9 +34,21 @@ ConfigMap changes, so the ConfigMap is part of the configuration checksum.
 {{- end -}}
 {{- $_ := set $values "volumeMounts" $mounts -}}
 {{- $proxyEnv := list -}}
-{{- with (.Values.cluster).proxy -}}
+{{- $proxy := (.Values.cluster).proxy | default dict -}}
+{{- $overrides := dict -}}
+{{- range $name, $_ := ($values.env | default dict) -}}
+{{- $_ := set $overrides $name true -}}
+{{- end -}}
+{{- range ($values.envVars | default list) -}}
+{{- $_ := set $overrides .name true -}}
+{{- end -}}
 {{- range $name, $key := dict "HTTP_PROXY" "http" "HTTPS_PROXY" "https" "NO_PROXY" "noProxy" -}}
-{{- with index $.Values.cluster.proxy $key -}}
+{{- $value := index $proxy $key | default "" -}}
+{{- if and (eq $name "NO_PROXY") (or $proxy.http $proxy.https $value) -}}
+{{- $value = join "," (compact (list "$(KUBERNETES_SERVICE_HOST)" "127.0.0.1" "localhost" ".svc" ".cluster.local" $value)) -}}
+{{- end -}}
+{{- if and $value (not (hasKey $overrides $name)) -}}
+{{- with $value -}}
 {{- $proxyEnv = append $proxyEnv (dict "name" $name "value" .) -}}
 {{- end -}}
 {{- end -}}

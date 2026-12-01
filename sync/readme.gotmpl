@@ -71,6 +71,12 @@ oidc:
         clientSecretRef:
           name: dex-connector-giantswarm-hub
           key: client-secret
+```
+
+On the hub, register the client for that spoke in the hub's values:
+
+```yaml
+oidc:
   extraStaticClients:
     federation-spoke:
       name: Federation for spoke
@@ -85,7 +91,7 @@ oidc:
 - Give each id a single writer. Two sources that set the same id merge field by field into one entry.
 - A list in one source and a map in another do not merge: the later source replaces the collection.
 - A connector `clientSecretRef` needs `config` (not `connectorConfig`). Dex does not start until the referenced Secret and key exist, and restarts when the Secret changes.
-- Map entries are validated strictly (type, name, configuration, no unknown fields). List entries only need an `id` and a configuration, so lists written before the map form keep rendering.
+- Connector map entries are validated strictly (type, name, configuration, no unknown fields). Extra static client map entries must be objects, but unknown fields are accepted. Connector list entries only need an `id` and a configuration.
 
 ### Other connector types
 
@@ -194,7 +200,7 @@ ingress:
     clusterIssuer: ""
 ```
 
-Then create a Secret in the `dex` namespace, which contains the TLS certificate and private key in the following format:
+Then create a Secret in the namespace Dex is installed in, containing the TLS certificate and private key:
 
 ```yaml
 apiVersion: v1
@@ -208,7 +214,11 @@ data:
   tls.key: ...
 ```
 
-In case a custom certification authority is used, it needs to be exposed to the individual app components and set as trusted, otherwise the components will not be able to communicate with each other and the app may not work as expected. This can be achieved by providing an additional set of values to the app configuration:
+When `deployDexK8SAuthenticator: true`, also create `dex-k8s-authenticator-tls` in the authenticator's namespace for the login host. Its certificate must cover that host.
+
+For values carried from older chart versions, replace `ingress.tls.letsencrypt: false` with `ingress.tls.clusterIssuer: ""`. The `caPemB64` and `externalSecret` keys are no longer read.
+
+`trustedRootCA` configures only the customer dex-k8s-authenticator, and only when `deployDexK8SAuthenticator: true`. It does not configure trust in the Dex container. To make that authenticator trust a custom certification authority, provide:
 
 Provide a reference to an existing Secret resource, which contains the custom certification authority:
 
@@ -218,7 +228,7 @@ trustedRootCA:
   secretName: "name-of-the-custom-ca-secret"
 ```
 
-The referenced Secret needs to be created in the `dex` namespace and contain the custom CA certificate in a property with a name matching the one set in the user values (`trustedRootCA.name`):
+Create the referenced Secret in the namespace dex-k8s-authenticator is installed in. It must contain the CA certificate under the key named by `trustedRootCA.name`:
 
 ```yaml
 apiVersion: v1

@@ -652,7 +652,11 @@
           "uniqueItems": true
         },
         "grantTypes": {
-          "$ref": "#/definitions/grantTypes",
+          "allOf": [
+            {
+              "$ref": "#/definitions/grantTypes"
+            }
+          ],
           "description": "OAuth2 grant types Dex allows (oauth2.grantTypes), for every client. Empty leaves Dex's default, which does not include client_credentials; a list replaces that default."
         },
         "signer": {
@@ -1220,7 +1224,11 @@
           "$ref": "#/definitions/connectorSecretRef"
         },
         "grantTypes": {
-          "$ref": "#/definitions/connectorGrantTypes",
+          "allOf": [
+            {
+              "$ref": "#/definitions/connectorGrantTypes"
+            }
+          ],
           "description": "Grant types this connector may be used with (Dex's connector grantTypes); empty allows every connector grant type. The client_credentials grant uses no connector and is not allowed here."
         }
       },
@@ -1292,7 +1300,11 @@
           "$ref": "#/definitions/connectorSecretRef"
         },
         "grantTypes": {
-          "$ref": "#/definitions/connectorGrantTypes",
+          "allOf": [
+            {
+              "$ref": "#/definitions/connectorGrantTypes"
+            }
+          ],
           "description": "Grant types this connector may be used with (Dex's connector grantTypes); empty allows every connector grant type. The client_credentials grant uses no connector and is not allowed here."
         }
       },

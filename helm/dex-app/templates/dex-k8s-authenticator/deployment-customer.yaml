@@ -22,6 +22,8 @@ spec:
       app.kubernetes.io/component: dex-k8s-authenticator-{{ $id }}
   template:
     metadata:
+      annotations:
+        checksum/config: {{ include (print $resource.Template.BasePath "/dex-k8s-authenticator/configmap-customer.yaml") $resource | sha256sum }}
       labels:
         {{- include "dexk8sauth.labels.common" $resource | nindent 8 }}
         app.kubernetes.io/name: dex-k8s-authenticator-{{ $id }}
@@ -125,6 +127,8 @@ spec:
       {{- include "dexk8sauth.customer.labels.selector" . | nindent 6 }}
   template:
     metadata:
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/dex-k8s-authenticator/configmap-customer.yaml") . | sha256sum }}
       labels:
         {{- include "dexk8sauth.labels.common" . | nindent 8 }}
         {{- include "dexk8sauth.customer.labels.selector" . | nindent 8 }}

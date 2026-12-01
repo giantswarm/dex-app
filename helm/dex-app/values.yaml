@@ -140,9 +140,9 @@ dex:
       # requests:
       #   cpu: 100m
       #   memory: 128Mi
-  # -- Logo shown on the dex-k8s-authenticator login page.
-  logoURI: https://s.giantswarm.io/brand/1/logo.svg
 client:
+  # -- Logo shown by Dex and on the dex-k8s-authenticator login page.
+  logoURI: https://s.giantswarm.io/brand/1/logo.svg
   image:
     registry: gsoci.azurecr.io
     name: giantswarm/dex-k8s-authenticator

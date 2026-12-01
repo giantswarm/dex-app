@@ -32,7 +32,7 @@ tests:
       - template: templates/dex-k8s-authenticator/configmap-customer.yaml
         matchRegex:
           path: data["config.yaml"]
-          pattern: 'logo_uri: https://s\.giantswarm\.io/brand/1/logo\.svg'
+          pattern: 'logo_uri: "https://s\.giantswarm\.io/brand/1/logo\.svg"'
       - template: templates/dex-k8s-authenticator/deployment-customer.yaml
         equal:
           path: metadata.name
@@ -190,4 +190,46 @@ tests:
       - template: templates/dex-k8s-authenticator/configmap-customer.yaml
         matchRegex:
           path: data["config.yaml"]
-          pattern: 'logo_uri: https://s\.giantswarm\.io/brand/1/logo\.svg'
+          pattern: 'logo_uri: "https://s\.giantswarm\.io/brand/1/logo\.svg"'
+
+  - it: honors client.logoURI for map connectors
+    set:
+      client.logoURI: https://logo.example.test/x.svg
+      oidc.customer.connectors: {"hub":{"connectorType":"oidc","connectorName":"Hub","config":{"issuer":"https://hub.example.test"}}}
+    asserts:
+      - template: templates/dex-k8s-authenticator/configmap-customer.yaml
+        matchRegex:
+          path: data["config.yaml"]
+          pattern: 'logo_uri: "https://logo[.]example[.]test/x[.]svg"'
+      - template: templates/secret-gs.yaml
+        matchRegex:
+          path: stringData["config.yaml"]
+          pattern: 'logoURL: "https://logo[.]example[.]test/x[.]svg"'
+
+  - it: honors dex.logoURI for list connectors
+    set:
+      dex.logoURI: https://logo.example.test/x.svg
+      oidc.customer.connectors: [{"id":"hub","connectorType":"oidc","connectorName":"Hub","config":{"issuer":"https://hub.example.test"}}]
+    asserts:
+      - template: templates/dex-k8s-authenticator/configmap-customer.yaml
+        matchRegex:
+          path: data["config.yaml"]
+          pattern: 'logo_uri: "https://logo[.]example[.]test/x[.]svg"'
+      - template: templates/secret-gs.yaml
+        matchRegex:
+          path: stringData["config.yaml"]
+          pattern: 'logoURL: "https://logo[.]example[.]test/x[.]svg"'
+
+  - it: honors logoURI for single connectors
+    set:
+      logoURI: https://logo.example.test/x.svg
+      oidc.customer.connectorConfig: "issuer: https://hub.example.test"
+    asserts:
+      - template: templates/dex-k8s-authenticator/configmap-customer.yaml
+        matchRegex:
+          path: data["config.yaml"]
+          pattern: 'logo_uri: "https://logo[.]example[.]test/x[.]svg"'
+      - template: templates/secret-gs.yaml
+        matchRegex:
+          path: stringData["config.yaml"]
+          pattern: 'logoURL: "https://logo[.]example[.]test/x[.]svg"'

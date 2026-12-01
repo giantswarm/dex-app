@@ -17,7 +17,7 @@ data:
     listen: http://0.0.0.0:5555
     web_path_prefix: "/"
     debug: "false"
-    logo_uri: {{ $values.dex.logoURI }}
+    logo_uri: {{ include "dex-app.logoURI" $resource | quote }}
     {{- if $values.trustedRootCA }}
     trusted_root_ca_file: /app/ssl/ca.crt
     {{- end }}
@@ -31,7 +31,7 @@ data:
       {{- else }}
       name: {{ $values.managementCluster.name }}
       description: "Management Cluster Kubernetes API for installation '{{ $values.managementCluster.name }}', as a Giant Swarm customer"
-      short_description: "{{ $values.managementCluster.name }} management cluster"    
+      short_description: "{{ $values.managementCluster.name }} management cluster"
       {{- end }}
       client_secret: {{ $values.oidc.staticClients.dexK8SAuthenticator.clientSecret }}
       connector_id: {{ $id }}
@@ -72,7 +72,7 @@ data:
     listen: http://0.0.0.0:5555
     web_path_prefix: "/"
     debug: "false"
-    logo_uri: {{ .Values.dex.logoURI }}
+    logo_uri: {{ include "dex-app.logoURI" . | quote }}
     {{- if .Values.trustedRootCA }}
     trusted_root_ca_file: /app/ssl/ca.crt
     {{- end }}
@@ -86,7 +86,7 @@ data:
       {{- else }}
       name: {{ .Values.managementCluster.name }}
       description: "Management Cluster Kubernetes API for installation '{{ .Values.managementCluster.name }}', as a Giant Swarm customer"
-      short_description: "{{ .Values.managementCluster.name }} management cluster"    
+      short_description: "{{ .Values.managementCluster.name }} management cluster"
       {{- end }}
       client_secret: {{ .Values.oidc.staticClients.dexK8SAuthenticator.clientSecret }}
       connector_id: customer

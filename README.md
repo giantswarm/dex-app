@@ -261,7 +261,7 @@ Note that this list is also what dex publishes as `response_types_supported` in 
 
 ### OAuth2 grant types
 
-See [Client grant restrictions](https://github.com/giantswarm/dex-app/blob/main/docs/client-grants.md) for server, connector and per-client grants. Per-client restrictions require a Dex image containing giantswarm/dex#106.
+See [Client grant restrictions](docs/client-grants.md) for server, connector and per-client grants. Per-client restrictions require a Dex image containing giantswarm/dex#106.
 
 ### Static clients
 

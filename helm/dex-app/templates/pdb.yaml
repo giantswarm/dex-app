@@ -1,4 +1,3 @@
-{{- if .Capabilities.APIVersions.Has "policy/v1/PodDisruptionBudget" }}
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
@@ -20,4 +19,3 @@ spec:
     # every release and would leave the budget selecting no pod.
     matchLabels:
       {{- include "dex.selectorLabels" . | nindent 6 }}
-{{- end }}

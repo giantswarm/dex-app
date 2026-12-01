@@ -4,9 +4,6 @@ templates:
   - templates/pdb.yaml
   - templates/secret-gs.yaml
   - charts/dex/templates/deployment.yaml
-capabilities:
-  apiVersions:
-    - policy/v1/PodDisruptionBudget
 set:
   oidc.issuerAddress: dex.example.test
 tests:

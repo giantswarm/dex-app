@@ -15,7 +15,7 @@ metadata:
 data:
   config.yaml: |-
     listen: http://0.0.0.0:5555
-    web_path_prefix: "/"
+    web_path_prefix: {{ include "dexk8sauth.customer.path" (dict "values" $values "id" $id) | quote }}
     debug: "false"
     logo_uri: {{ $values.logoURI }}
     {{- if $values.trustedRootCA }}
@@ -42,7 +42,7 @@ data:
       k8s_master_uri: {{ $values.services.kubernetes.api.internalAddress }}:{{ $values.services.kubernetes.api.port }}
       {{- end }}
       k8s_ca_pem: ${KUBERNETES_CACERT}
-      redirect_uri: https://{{ $values.oidc.staticClients.dexK8SAuthenticator.clientAddress }}/callback
+      redirect_uri: https://{{ $values.oidc.staticClients.dexK8SAuthenticator.clientAddress }}{{ include "dexk8sauth.customer.path" (dict "values" $values "id" $id) }}callback
     {{- else if eq (include "is-workload-cluster" $resource) "true" }}
     - name: {{ $values.clusterID }}
       description: "Cluster Kubernetes API {{ $values.clusterID }}"
@@ -57,7 +57,7 @@ data:
       k8s_master_uri: {{ $values.services.kubernetes.api.internalAddress }}:{{ $values.services.kubernetes.api.port }}
       {{- end }}
       k8s_ca_pem: {{ toYaml $values.clusterCA | indent 8 }}
-      redirect_uri: https://login.{{ $values.baseDomain }}/callback
+      redirect_uri: https://login.{{ $values.baseDomain }}{{ include "dexk8sauth.customer.path" (dict "values" $values "id" $id) }}callback
     {{- end }}
 {{- end }}
 {{- else }}

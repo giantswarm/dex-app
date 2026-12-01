@@ -13,6 +13,8 @@ narrows `oidc.grantTypes`; it never enables a grant the installation leaves off.
 - `allowedConnectors` on a built-in client limits the connectors it signs in through.
   Empty allows every connector.
 
+The example assumes a connector keyed `staff` is already configured.
+
 ```yaml
 oidc:
   grantTypes:

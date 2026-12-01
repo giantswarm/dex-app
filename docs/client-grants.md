@@ -1,14 +1,15 @@
 # Client grant restrictions
 
-Each static client gets a `grantTypes` list, Dex's per-client grant restriction. Dex
+An optional `grantTypes` list sets Dex's per-client grant restriction. Dex
 refuses any other grant for that client with `unauthorized_client`. The list only
 narrows `oidc.grantTypes`; it never enables a grant the installation leaves off.
 
-- A built-in client (`oidc.staticClients.<name>`) without `grantTypes` gets every grant
-  but `client_credentials`. The schema refuses `client_credentials` on a built-in
+- A built-in client (`oidc.staticClients.<name>`) without `grantTypes` uses Dex's
+  default policy. The schema refuses `client_credentials` on a built-in
   client, `dexK8SAuthenticator` included.
 - An extra client (`oidc.extraStaticClients`, list or map form) without `grantTypes`
-  gets the same list. An application that needs `client_credentials` lists it.
+  uses the server policy without a chart-generated grant list. Dex requires an
+  application to opt in to `client_credentials` explicitly.
 - `allowedConnectors` on a built-in client limits the connectors it signs in through.
   Empty allows every connector.
 
@@ -17,6 +18,7 @@ oidc:
   grantTypes:
   - authorization_code
   - refresh_token
+  - urn:ietf:params:oauth:grant-type:device_code
   - urn:ietf:params:oauth:grant-type:token-exchange
   - client_credentials
   staticClients:

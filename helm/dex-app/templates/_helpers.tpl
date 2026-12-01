@@ -197,9 +197,6 @@ variable the Deployment sets from that Secret; dex reads it at start-up.
     {{- $extraStaticClients := list nil -}}
     {{- range . -}}
       {{- $client := omit . "trustedPeerOf" -}}
-      {{- if not $client.grantTypes -}}
-        {{- $client = set $client "grantTypes" (include "dex.staticClient.defaultGrantTypes" . | fromJsonArray) -}}
-      {{- end -}}
       {{- if .secretRef -}}
         {{- $client = set (omit $client "secretRef") "secretEnv" (include "dex.staticClient.secretEnvName" .id) -}}
       {{- end -}}
@@ -231,19 +228,44 @@ secret: {{ .client.clientSecret }}
 {{- end -}}
 {{- end -}}
 
-{{/*
-Grant types a static client gets when it lists none: every grant but
-client_credentials, so only a client that lists client_credentials can use it.
-*/}}
-{{- define "dex.staticClient.defaultGrantTypes" -}}
-{{- list "authorization_code" "refresh_token" "implicit" "password" "urn:ietf:params:oauth:grant-type:device_code" "urn:ietf:params:oauth:grant-type:token-exchange" | toJson -}}
-{{- end -}}
-
 {{- define "dex.staticClient.authorization" -}}
-grantTypes: {{ .grantTypes | default (include "dex.staticClient.defaultGrantTypes" . | fromJsonArray) | toJson }}
+{{- with .grantTypes }}
+grantTypes: {{ . | toJson }}
+{{- end }}
 {{- with .allowedConnectors }}
 allowedConnectors: {{ . | toJson }}
 {{- end }}
+{{- end -}}
+
+{{- define "dex.staticClients.validate" -}}
+{{- $known := dict -}}
+{{- if .Values.oidc.giantswarm.connectorConfig.clientID -}}
+{{- $_ := set $known "giantswarm" true -}}
+{{- end -}}
+{{- if .Values.oidc.customer.connectorConfig -}}
+{{- $_ := set $known "customer" true -}}
+{{- end -}}
+{{- range $owner := list .Values.oidc.giantswarm .Values.oidc.customer -}}
+{{- range $id, $connector := $owner.connectors -}}
+{{- if kindIs "slice" $owner.connectors -}}{{- $id = $connector.id -}}{{- end -}}
+{{- $_ := set $known $id true -}}
+{{- end -}}
+{{- end -}}
+{{- $clients := include "dex.extraStaticClients" .Values.oidc.extraStaticClients | fromYamlArray -}}
+{{- range $name, $client := .Values.oidc.staticClients -}}
+{{- $clients = append $clients (merge (dict "id" $name) (deepCopy $client)) -}}
+{{- end -}}
+{{- range $clients -}}
+{{- $id := .id -}}
+{{- range .allowedConnectors -}}
+{{- if not (hasKey $known .) -}}
+{{- fail (printf "client %s: unknown allowedConnectors id %s" $id .) -}}
+{{- end -}}
+{{- end -}}
+{{- if and (has "client_credentials" (.grantTypes | default list)) (not (has "client_credentials" ($.Values.oidc.grantTypes | default list))) -}}
+{{- fail (printf "client %s: client_credentials must be enabled in oidc.grantTypes" $id) -}}
+{{- end -}}
+{{- end -}}
 {{- end -}}
 
 {{/*

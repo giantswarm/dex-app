@@ -47,18 +47,14 @@ dex:
       name: giantswarm/dex/dex
       tag: "2.46.1-gs.7"
       pullPolicy: IfNotPresent
-  # -- Name of the dex subchart's objects (Deployment, Service, RBAC, ServiceMonitor
-  # and the rest): `dex`, the name ingresses and in-cluster clients address.
+  # -- Name of the dex subchart's objects, including the Service used by
+  # the parent chart's ingress and route.
   fullnameOverride: dex
-  serviceAccount:
-    # -- Name of the ServiceAccount the dex pods run as.
-    name: dex-app
   configSecret:
-    # -- Enable creating a secret from the values passed to `config`.
-    # If set to false, name must point to an existing secret.
+    # -- Must be false: the parent chart creates the Dex configuration Secret
+    # from `oidc` values.
     create: false
     # -- The name of the secret to mount as configuration in the pod.
-    # If not set and create is true, a name is generated using the fullname template.
     # Must point to secret that contains at least a `config.yaml` key.
     name: "dex"
   securityContext:

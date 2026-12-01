@@ -332,8 +332,8 @@
           "properties": {
             "name": {
               "type": "string",
-              "description": "Name of the ServiceAccount the dex pods run as",
-              "default": "dex-app"
+              "description": "ServiceAccount name; empty uses the subchart fullname when create is true, or default when create is false",
+              "default": ""
             }
           },
           "additionalProperties": true
@@ -428,7 +428,8 @@
           "properties": {
             "create": {
               "type": "boolean",
-              "description": "Enable creating a secret from the values passed to config"
+              "const": false,
+              "description": "Must be false: the parent chart creates the Dex configuration Secret from oidc values"
             },
             "name": {
               "type": "string",
@@ -438,6 +439,28 @@
           "required": [
             "create"
           ]
+        },
+        "ingress": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "const": false,
+              "description": "Must be false: configure ingress or route on the parent chart"
+            }
+          },
+          "additionalProperties": true
+        },
+        "podDisruptionBudget": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "const": false,
+              "description": "Must be false: the parent chart creates the Dex PodDisruptionBudget"
+            }
+          },
+          "additionalProperties": true
         },
         "securityContext": {
           "type": "object",

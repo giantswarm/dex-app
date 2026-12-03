@@ -210,6 +210,10 @@ cluster:
     noProxy: "kubernetes-api-ip-range" # comma-separated list of hostnames and IP ranges, whose traffic should not go through the proxy. # Kubernetes API IP range needs to be defined here in order for Dex to work correctly
 ```
 
+### OAuth2 grant types
+
+See [Client grant restrictions](../../docs/client-grants.md) for server, connector and per-client grants. Per-client restrictions require a Dex image containing giantswarm/dex#106.
+
 ### Static clients
 
 In addition to a few pre-defined static clients Dex app supports the possibility to define custom static clients as well.

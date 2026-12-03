@@ -652,7 +652,11 @@
           "uniqueItems": true
         },
         "grantTypes": {
-          "$ref": "#/definitions/grantTypes",
+          "allOf": [
+            {
+              "$ref": "#/definitions/grantTypes"
+            }
+          ],
           "description": "OAuth2 grant types Dex allows (oauth2.grantTypes), for every client. Empty leaves Dex's default, which does not include client_credentials; a list replaces that default."
         },
         "signer": {
@@ -705,7 +709,12 @@
                 "clientSecretRef": {
                   "$ref": "#/definitions/staticClientSecretRef"
                 }
-              }
+              },
+              "allOf": [
+                {
+                  "$ref": "#/definitions/builtInClientAuthorization"
+                }
+              ]
             },
             "grafana": {
               "type": "object",
@@ -716,7 +725,12 @@
                 "redirectURI": {
                   "type": "string"
                 }
-              }
+              },
+              "allOf": [
+                {
+                  "$ref": "#/definitions/builtInClientAuthorization"
+                }
+              ]
             },
             "gsCLIAuth": {
               "type": "object",
@@ -727,7 +741,12 @@
                 "address": {
                   "type": "string"
                 }
-              }
+              },
+              "allOf": [
+                {
+                  "$ref": "#/definitions/builtInClientAuthorization"
+                }
+              ]
             },
             "happa": {
               "type": "object",
@@ -738,7 +757,12 @@
                 "redirectURI": {
                   "type": "string"
                 }
-              }
+              },
+              "allOf": [
+                {
+                  "$ref": "#/definitions/builtInClientAuthorization"
+                }
+              ]
             },
             "dexK8SAuthenticator": {
               "type": "object",
@@ -752,7 +776,12 @@
                 "clientSecretRef": {
                   "$ref": "#/definitions/staticClientSecretRef"
                 }
-              }
+              },
+              "allOf": [
+                {
+                  "$ref": "#/definitions/builtInClientAuthorization"
+                }
+              ]
             },
             "mcpCapi": {
               "type": "object",
@@ -778,7 +807,12 @@
                 "clientSecretRef": {
                   "$ref": "#/definitions/staticClientSecretRef"
                 }
-              }
+              },
+              "allOf": [
+                {
+                  "$ref": "#/definitions/builtInClientAuthorization"
+                }
+              ]
             },
             "mcpKubernetes": {
               "type": "object",
@@ -804,7 +838,12 @@
                 "clientSecretRef": {
                   "$ref": "#/definitions/staticClientSecretRef"
                 }
-              }
+              },
+              "allOf": [
+                {
+                  "$ref": "#/definitions/builtInClientAuthorization"
+                }
+              ]
             },
             "mcpPrometheus": {
               "type": "object",
@@ -830,7 +869,12 @@
                 "clientSecretRef": {
                   "$ref": "#/definitions/staticClientSecretRef"
                 }
-              }
+              },
+              "allOf": [
+                {
+                  "$ref": "#/definitions/builtInClientAuthorization"
+                }
+              ]
             },
             "muster": {
               "type": "object",
@@ -856,18 +900,37 @@
                 "clientSecretRef": {
                   "$ref": "#/definitions/staticClientSecretRef"
                 }
-              }
+              },
+              "allOf": [
+                {
+                  "$ref": "#/definitions/builtInClientAuthorization"
+                }
+              ]
             }
           }
         },
         "extraStaticClients": {
-          "type": ["array", "object", "null"],
-          "description": "Extra static clients: a list, or a map keyed by client id so entries from several values sources merge by id.",
+          "type": [
+            "array",
+            "object",
+            "null"
+          ],
+          "description": "Extra static clients as a list or map keyed by id; optional grantTypes narrow the server policy",
           "items": {
-            "type": "object"
+            "type": "object",
+            "properties": {
+              "grantTypes": {
+                "$ref": "#/definitions/grantTypes"
+              }
+            }
           },
           "additionalProperties": {
-            "type": "object"
+            "type": "object",
+            "properties": {
+              "grantTypes": {
+                "$ref": "#/definitions/grantTypes"
+              }
+            }
           }
         },
         "giantswarm": {
@@ -1014,7 +1077,11 @@
     },
     "architecture": {
       "type": "string",
-      "enum": ["", "amd64", "arm64"]
+      "enum": [
+        "",
+        "amd64",
+        "arm64"
+      ]
     },
     "deployDexK8SAuthenticator": {
       "type": "boolean",
@@ -1107,22 +1174,23 @@
       "uniqueItems": true
     },
     "connectorGrantTypes": {
-      "type": "array",
+      "allOf": [
+        {
+          "$ref": "#/definitions/grantTypes"
+        }
+      ],
       "items": {
-        "type": "string",
-        "enum": [
-          "authorization_code",
-          "refresh_token",
-          "implicit",
-          "password",
-          "urn:ietf:params:oauth:grant-type:device_code",
-          "urn:ietf:params:oauth:grant-type:token-exchange"
-        ]
-      },
-      "uniqueItems": true
+        "not": {
+          "const": "client_credentials"
+        }
+      }
     },
     "connectors": {
-      "type": ["object", "array", "null"],
+      "type": [
+        "object",
+        "array",
+        "null"
+      ],
       "description": "Connectors keyed by id, or a list of connectors with an id per entry.",
       "additionalProperties": {
         "$ref": "#/definitions/connector"
@@ -1156,17 +1224,33 @@
           "$ref": "#/definitions/connectorSecretRef"
         },
         "grantTypes": {
-          "$ref": "#/definitions/connectorGrantTypes",
+          "allOf": [
+            {
+              "$ref": "#/definitions/connectorGrantTypes"
+            }
+          ],
           "description": "Grant types this connector may be used with (Dex's connector grantTypes); empty allows every connector grant type. The client_credentials grant uses no connector and is not allowed here."
         }
       },
-      "required": ["id"],
+      "required": [
+        "id"
+      ],
       "anyOf": [
-        {"required": ["config"]},
-        {"required": ["connectorConfig"]}
+        {
+          "required": [
+            "config"
+          ]
+        },
+        {
+          "required": [
+            "connectorConfig"
+          ]
+        }
       ],
       "dependencies": {
-        "clientSecretRef": ["config"]
+        "clientSecretRef": [
+          "config"
+        ]
       },
       "additionalProperties": true
     },
@@ -1183,7 +1267,10 @@
           "minLength": 1
         }
       },
-      "required": ["name", "key"],
+      "required": [
+        "name",
+        "key"
+      ],
       "additionalProperties": false
     },
     "connector": {
@@ -1213,17 +1300,34 @@
           "$ref": "#/definitions/connectorSecretRef"
         },
         "grantTypes": {
-          "$ref": "#/definitions/connectorGrantTypes",
+          "allOf": [
+            {
+              "$ref": "#/definitions/connectorGrantTypes"
+            }
+          ],
           "description": "Grant types this connector may be used with (Dex's connector grantTypes); empty allows every connector grant type. The client_credentials grant uses no connector and is not allowed here."
         }
       },
-      "required": ["connectorType", "connectorName"],
+      "required": [
+        "connectorType",
+        "connectorName"
+      ],
       "anyOf": [
-        {"required": ["config"]},
-        {"required": ["connectorConfig"]}
+        {
+          "required": [
+            "config"
+          ]
+        },
+        {
+          "required": [
+            "connectorConfig"
+          ]
+        }
       ],
       "dependencies": {
-        "clientSecretRef": ["config"]
+        "clientSecretRef": [
+          "config"
+        ]
       },
       "additionalProperties": false
     },
@@ -1243,6 +1347,34 @@
         "key"
       ],
       "additionalProperties": false
+    },
+    "builtInClientGrantTypes": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/connectorGrantTypes"
+        }
+      ],
+      "description": "Optional grants a built-in client may use; client_credentials is forbidden"
+    },
+    "allowedConnectors": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true,
+      "description": "Connectors the client may authenticate through (Dex allowedConnectors). Empty allows every connector."
+    },
+    "builtInClientAuthorization": {
+      "type": "object",
+      "properties": {
+        "grantTypes": {
+          "$ref": "#/definitions/builtInClientGrantTypes"
+        },
+        "allowedConnectors": {
+          "$ref": "#/definitions/allowedConnectors"
+        }
+      }
     }
   }
 }

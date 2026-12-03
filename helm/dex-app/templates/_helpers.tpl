@@ -228,6 +228,46 @@ secret: {{ .client.clientSecret }}
 {{- end -}}
 {{- end -}}
 
+{{- define "dex.staticClient.authorization" -}}
+{{- with .grantTypes }}
+grantTypes: {{ . | toJson }}
+{{- end }}
+{{- with .allowedConnectors }}
+allowedConnectors: {{ . | toJson }}
+{{- end }}
+{{- end -}}
+
+{{- define "dex.staticClients.validate" -}}
+{{- $known := dict -}}
+{{- if .Values.oidc.giantswarm.connectorConfig.clientID -}}
+{{- $_ := set $known "giantswarm" true -}}
+{{- end -}}
+{{- if .Values.oidc.customer.connectorConfig -}}
+{{- $_ := set $known "customer" true -}}
+{{- end -}}
+{{- range $owner := list .Values.oidc.giantswarm .Values.oidc.customer -}}
+{{- range $id, $connector := $owner.connectors -}}
+{{- if kindIs "slice" $owner.connectors -}}{{- $id = $connector.id -}}{{- end -}}
+{{- $_ := set $known $id true -}}
+{{- end -}}
+{{- end -}}
+{{- $clients := include "dex.extraStaticClients" .Values.oidc.extraStaticClients | fromYamlArray -}}
+{{- range $name, $client := .Values.oidc.staticClients -}}
+{{- $clients = append $clients (merge (dict "id" $name) (deepCopy $client)) -}}
+{{- end -}}
+{{- range $clients -}}
+{{- $id := .id -}}
+{{- range .allowedConnectors -}}
+{{- if not (hasKey $known .) -}}
+{{- fail (printf "client %s: unknown allowedConnectors id %s" $id .) -}}
+{{- end -}}
+{{- end -}}
+{{- if and (has "client_credentials" (.grantTypes | default list)) (not (has "client_credentials" ($.Values.oidc.grantTypes | default list))) -}}
+{{- fail (printf "client %s: client_credentials must be enabled in oidc.grantTypes" $id) -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+
 {{/*
 The further redirect URIs of a pre-defined static client (`extraRedirectURIs`),
 one list item each, indented to follow the client's `redirectURI`. Takes the

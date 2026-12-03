@@ -1,0 +1,85 @@
+suite: client grant restrictions
+templates:
+  - templates/secret-gs.yaml
+tests:
+  - it: leaves default grant policy to Dex without stamping grant lists
+    values:
+      - ./values/inline-static-clients.yaml
+    asserts:
+      - notMatchRegex:
+          path: stringData["config.yaml"]
+          pattern: 'grantTypes:'
+
+  - it: renders explicit client grants and known connector restrictions
+    set:
+      oidc.giantswarm.connectors:
+        staff:
+          connectorType: oidc
+          connectorName: Staff
+          config: {issuer: https://staff.example.test}
+      oidc.staticClients.muster:
+        clientID: muster
+        clientSecret: test-secret
+        redirectURI: https://muster.example.test/callback
+        grantTypes: [authorization_code, refresh_token]
+        allowedConnectors: [staff]
+    asserts:
+      - matchRegex:
+          path: stringData["config.yaml"]
+          pattern: 'name: muster\n(  .*\n)*  grantTypes: \["authorization_code","refresh_token"\]\n  allowedConnectors: \["staff"\]'
+
+  - it: renders explicit client credentials on an extra map entry
+    set:
+      oidc.grantTypes: [authorization_code, client_credentials]
+      oidc.extraStaticClients:
+        application:
+          secret: test-secret
+          grantTypes: [client_credentials]
+    asserts:
+      - matchRegex:
+          path: stringData["config.yaml"]
+          pattern: 'grantTypes:\n  - client_credentials\n  id: application'
+
+  - it: renders explicit client credentials on an extra list entry
+    set:
+      oidc.grantTypes: [authorization_code, client_credentials]
+      oidc.extraStaticClients:
+        - id: application
+          secret: test-secret
+          grantTypes: [client_credentials]
+    asserts:
+      - matchRegex:
+          path: stringData["config.yaml"]
+          pattern: 'grantTypes:\n  - client_credentials\n  id: application'
+
+  - it: rejects a connector id that the chart does not render
+    set:
+      oidc.staticClients.muster.allowedConnectors: [Staff]
+    asserts:
+      - failedTemplate:
+          errorPattern: 'unknown allowedConnectors id Staff'
+
+  - it: rejects client credentials when the server does not enable it
+    set:
+      oidc.extraStaticClients:
+        application:
+          secret: test-secret
+          grantTypes: [client_credentials]
+    asserts:
+      - failedTemplate:
+          errorPattern: 'client_credentials must be enabled in oidc.grantTypes'
+
+  - it: rejects client credentials on a built-in client
+    set:
+      oidc.staticClients.muster.grantTypes: [client_credentials]
+    asserts:
+      - failedTemplate: {}
+
+  - it: rejects an unknown grant name
+    set:
+      oidc.extraStaticClients:
+        application:
+          secret: test-secret
+          grantTypes: [unknown]
+    asserts:
+      - failedTemplate: {}

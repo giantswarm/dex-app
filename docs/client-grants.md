@@ -42,3 +42,16 @@ do is decided by the RBAC of the service it calls.
 The Dex image must support per-client `grantTypes`. An older image ignores the field
 and lets every confidential client use `client_credentials` once `oidc.grantTypes`
 lists it.
+
+Run the chart checks with `make test-chart`. To exercise the token endpoint using
+the chart's configuration and the released image's binary and web assets:
+
+```bash
+DEX_BINARY=/path/to/usr/local/bin/dex DEX_WEB_DIR=/path/to/srv/dex/web \
+  bash helm/dex-app/tests/client_grants_protocol_test.sh
+```
+
+The protocol check uses loopback HTTP and in-memory storage. It verifies that
+clients with default or explicit login grants cannot obtain application tokens,
+an opted-in application can, and both login clients still accept authorization
+code requests.

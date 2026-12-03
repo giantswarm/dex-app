@@ -20,7 +20,7 @@ umask 077
 cat > "$work/values.yaml" <<'YAML'
 oidc:
   issuerAddress: dex.example.test
-  grantTypes: [authorization_code, refresh_token, client_credentials]
+  grantTypes: [authorization_code, refresh_token, client_credentials, "urn:ietf:params:oauth:grant-type:token-exchange"]
   giantswarm:
     connectors:
       mock:
@@ -28,6 +28,8 @@ oidc:
         connectorName: Mock
         config: {}
   staticClients:
+    gsCLIAuth:
+      clientID: cli-public
     muster:
       clientID: login-explicit
       clientSecret: ""
@@ -42,15 +44,20 @@ oidc:
       name: Application
       secret: ""
       grantTypes: [client_credentials]
+    exchange:
+      name: Exchange
+      secret: ""
+      grantTypes: ["urn:ietf:params:oauth:grant-type:token-exchange"]
 YAML
 
 client_secret=$(openssl rand -hex 32)
 TEST_CLIENT_SECRET="$client_secret" yq -i '
   .oidc.staticClients.muster.clientSecret = strenv(TEST_CLIENT_SECRET) |
   .oidc.extraStaticClients.login-default.secret = strenv(TEST_CLIENT_SECRET) |
-  .oidc.extraStaticClients.application.secret = strenv(TEST_CLIENT_SECRET)
+  .oidc.extraStaticClients.application.secret = strenv(TEST_CLIENT_SECRET) |
+  .oidc.extraStaticClients.exchange.secret = strenv(TEST_CLIENT_SECRET)
 ' "$work/values.yaml"
-for client in login-default login-explicit application; do
+for client in login-default login-explicit application exchange; do
   printf 'user = "%s:%s"\n' "$client" "$client_secret" > "$work/$client.curl"
 done
 
@@ -107,3 +114,37 @@ for client in login-default login-explicit; do
   [[ "$status" == 302 || "$status" == 303 ]]
   printf '%s: authorization_code accepted\n' "$client"
 done
+
+exchange_form=(--data 'grant_type=urn:ietf:params:oauth:grant-type:token-exchange'
+  --data 'connector_id=mock' --data 'scope=openid'
+  --data 'subject_token=protocol-test'
+  --data 'subject_token_type=urn:ietf:params:oauth:token-type:id_token'
+  --data 'requested_token_type=urn:ietf:params:oauth:token-type:id_token')
+
+status=$(curl --silent --show-error --output "$work/response.json" --write-out '%{http_code}' \
+  --data 'client_id=cli-public' "${exchange_form[@]}" "$address/token")
+if [[ "$status" != 400 ]]; then
+  printf 'cli-public: expected HTTP 400 for token exchange, received %s\n' "$status" >&2
+  exit 1
+fi
+jq -e '.error == "unauthorized_client" and (has("access_token") | not)' "$work/response.json" > /dev/null
+printf 'cli-public: token exchange refused with unauthorized_client\n'
+
+status=$(curl --silent --show-error --output "$work/response.json" --write-out '%{http_code}' \
+  --config "$work/exchange.curl" "${exchange_form[@]}" "$address/token")
+[[ "$status" == 200 ]]
+jq -e '.access_token != null' "$work/response.json" > /dev/null
+printf 'exchange: token exchange issued a token\n'
+
+status=$(curl --silent --show-error --output "$work/authorization.html" --write-out '%{http_code}' \
+  --get --data-urlencode 'client_id=cli-public' --data-urlencode 'response_type=code' \
+  --data-urlencode 'scope=openid' --data-urlencode 'state=protocol-test' \
+  --data-urlencode 'redirect_uri=http://localhost:8085/oauth/callback' "$address/auth")
+[[ "$status" == 302 || "$status" == 303 ]]
+printf 'cli-public: authorization_code accepted\n'
+
+status=$(curl --silent --show-error --output "$work/response.json" --write-out '%{http_code}' \
+  --data 'client_id=cli-public' --data 'scope=openid' "$address/device/code")
+[[ "$status" == 200 ]]
+jq -e '.device_code != null' "$work/response.json" > /dev/null
+printf 'cli-public: device code issued\n'

@@ -4,9 +4,14 @@ An optional `grantTypes` list sets Dex's per-client grant restriction. Dex
 refuses any other grant for that client with `unauthorized_client`. The list only
 narrows `oidc.grantTypes`; it never enables a grant the installation leaves off.
 
-- A built-in client (`oidc.staticClients.<name>`) without `grantTypes` uses Dex's
-  default policy. The schema refuses `client_credentials` on a built-in
-  client, `dexK8SAuthenticator` included.
+- A built-in client (`oidc.staticClients.<name>`) without `grantTypes` gets
+  `authorization_code`, `refresh_token` and
+  `urn:ietf:params:oauth:grant-type:device_code`. Token exchange needs an
+  explicit list: Dex accepts an empty secret from a public client, so a public
+  client allowed to exchange could turn any ID token a login connector's issuer
+  signed for another application into a token for this installation. The
+  schema refuses `client_credentials` on a built-in client,
+  `dexK8SAuthenticator` included.
 - An extra client (`oidc.extraStaticClients`, list or map form) without `grantTypes`
   uses the server policy without a chart-generated grant list. Dex requires an
   application to opt in to `client_credentials` explicitly.
@@ -54,4 +59,6 @@ DEX_BINARY=/path/to/usr/local/bin/dex DEX_WEB_DIR=/path/to/srv/dex/web \
 The protocol check uses loopback HTTP and in-memory storage. It verifies that
 clients with default or explicit login grants cannot obtain application tokens,
 an opted-in application can, and both login clients still accept authorization
-code requests.
+code requests. It also verifies that a public built-in client is refused token
+exchange but still signs in with the authorization code and device flows, and
+that a client listing token exchange can use it.

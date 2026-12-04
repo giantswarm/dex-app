@@ -7,6 +7,9 @@ from the image. Their content is part of the pod template's `checksum/config`.
 apiVersion: v1
 kind: ConfigMap
 metadata:
+  {{- with .Values.dex.namespaceOverride }}
+  namespace: {{ include "dex.namespace" $.Subcharts.dex }}
+  {{- end }}
   labels:
     {{- include "dex.labels" . | nindent 4 }}
   name: {{ include "dex-app.webTemplates.name" . }}

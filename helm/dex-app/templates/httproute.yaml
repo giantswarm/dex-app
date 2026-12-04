@@ -14,7 +14,7 @@ apiVersion: gateway.networking.k8s.io/v1
 kind: {{ $route.kind | default "HTTPRoute" }}
 metadata:
   name: {{ $route.name | default (include "dex.name" .) }}
-  namespace: {{ include "dex.namespace" . }}
+  namespace: {{ include "dex.namespace" $.Subcharts.dex }}
   labels:
     {{- include "dex.labels" . | nindent 4 }}
     {{- with $route.labels }}
@@ -58,7 +58,7 @@ apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
 metadata:
   name: {{ $route.name | default (include "dex.name" .) }}
-  namespace: {{ include "dex.namespace" . }}
+  namespace: {{ include "dex.namespace" $.Subcharts.dex }}
   labels:
     {{- include "dex.labels" . | nindent 4 }}
     {{- with $policy.labels }}

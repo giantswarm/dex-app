@@ -9,10 +9,12 @@ ID-JAG to the Resource Authorization Server using the
 That authorization server issues the access token the client uses at the
 protected resource, such as an MCP server.
 
-Issuance is off by default. The bundled Dex image, `2.46.1-gs.7`, contains
+Issuance is off by default. The bundled Dex image, `2.46.1-gs.8`, contains
 [giantswarm/dex#109](https://github.com/giantswarm/dex/pull/109), including
 upstream dexidp/dex#4611, dexidp/dex#5150, dexidp/dex#5179,
-dexidp/dex#5180 and dexidp/dex#5181. Enabling issuance needs two settings:
+dexidp/dex#5180 and dexidp/dex#5181, and
+[giantswarm/dex#110](https://github.com/giantswarm/dex/pull/110), carrying
+dexidp/dex#5239. Enabling issuance needs two settings:
 
 - `oidc.tokenExchange.tokenTypes` lists `urn:ietf:params:oauth:token-type:id-jag`.
 - Each client that may obtain ID-JAGs sets `idJAGPolicies`: the audiences
@@ -34,6 +36,7 @@ authentication at the Resource Authorization Server are independent.
 | `idJAGPolicies.allowedAudiences` | Resource Authorization Server issuer identifiers, matching the ID-JAG `aud` claim. These are not MCP resource identifiers. |
 | `idJAGPolicies.allowedScopes` | Scopes Dex may include for this client across its allowed audiences. Requested scopes are intersected with this list; an entirely refused nonempty request fails. An omitted scope requests an unscoped grant, even when the list is empty. The Resource Authorization Server applies its own policy. |
 | `idJAGPolicies.audienceClientIDs` | Each allowed issuer's registration of this client, used as the ID-JAG `client_id`. Omit an entry only when that ID equals the client's Dex ID. |
+| `idJAGPolicies.audienceClaims` | Per allowed issuer, the subject ID token claims copied into its ID-JAGs; only `groups`. With a verified email the ID-JAG also carries `email_verified`. |
 | Token request `resource` | The protected resource identifier, distinct from `audience`. MCP clients must send the discovered resource identifier unchanged. Dex supports one resource per ID-JAG request. |
 | Token request `connector_id` | Dex's extension identifying the connector that issued the subject ID token. This is not an OAuth-standard parameter. |
 

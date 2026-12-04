@@ -1432,6 +1432,20 @@
             "type": "string",
             "minLength": 1
           }
+        },
+        "audienceClaims": {
+          "type": "object",
+          "description": "Maps an allowed Resource Authorization Server issuer to the subject ID token claims Dex copies into the ID-JAGs issued for it. Only groups is supported.",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "groups"
+              ]
+            },
+            "uniqueItems": true
+          }
         }
       },
       "required": [

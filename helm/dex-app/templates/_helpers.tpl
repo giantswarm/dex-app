@@ -288,6 +288,11 @@ idJAGPolicies: {{ . | toJson }}
 {{- fail (printf "client %s: idJAGPolicies.audienceClientIDs key %s must be in allowedAudiences" $id $audience) -}}
 {{- end -}}
 {{- end -}}
+{{- range $audience, $_ := .idJAGPolicies.audienceClaims -}}
+{{- if not (has $audience $allowedAudiences) -}}
+{{- fail (printf "client %s: idJAGPolicies.audienceClaims key %s must be in allowedAudiences" $id $audience) -}}
+{{- end -}}
+{{- end -}}
 {{- end -}}
 {{- end -}}
 {{- end -}}

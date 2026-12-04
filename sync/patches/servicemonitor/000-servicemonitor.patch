@@ -1,0 +1,12 @@
+diff --git a/helm/dex-app/charts/dex/templates/servicemonitor.yaml b/helm/dex-app/charts/dex/templates/servicemonitor.yaml
+--- a/helm/dex-app/charts/dex/templates/servicemonitor.yaml
++++ b/helm/dex-app/charts/dex/templates/servicemonitor.yaml
+@@ -42,7 +42,7 @@ spec:
+       relabelings:
+         {{- toYaml . | nindent 6 }}
+       {{- end }}
+-  jobLabel: {{ include "dex.fullname" . }}
++  jobLabel: app.kubernetes.io/name
+   selector:
+     matchLabels:
+       {{- include "dex.selectorLabels" . | nindent 6 }}

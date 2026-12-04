@@ -42,7 +42,7 @@ spec:
       relabelings:
         {{- toYaml . | nindent 6 }}
       {{- end }}
-  jobLabel: {{ include "dex.fullname" . }}
+  jobLabel: app.kubernetes.io/name
   selector:
     matchLabels:
       {{- include "dex.selectorLabels" . | nindent 6 }}

@@ -17,6 +17,7 @@ vendir sync
 
 # Patches
 ./sync/patches/deployment/patch.sh
+git apply sync/patches/servicemonitor/000-servicemonitor.patch
 
 HELM_DOCS="docker run --rm -u $(id -u) -v ${PWD}:/helm-docs -w /helm-docs jnorwood/helm-docs:v1.11.0"
 $HELM_DOCS --template-files=sync/readme.gotmpl -g helm/dex-app -f values.yaml -o README.md

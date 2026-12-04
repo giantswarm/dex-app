@@ -1,23 +1,8 @@
 {{/*
-The dex Deployment is the vendored dex subchart's template, rendered here with
-a copy of the subchart's values that this chart completes, because a subchart
-cannot see its parent's values. Everything is set through the dex chart's own
-values:
-
-- `podAnnotations`: `checksum/config`, over the dex configuration of
-  templates/secret-gs.yaml and the web pages, so a change of either rolls the
-  pod in the same helm upgrade that writes it. A file mounted with subPath is
-  not updated when its ConfigMap changes.
-- `envVars`: one variable per static client or connector whose secret is a
-  Secret reference, read by dex at start-up through `secretEnv` or `$VAR`.
-- `volumes` and `volumeMounts`: a writable /tmp, where the image's entrypoint
-  renders the configuration; the referenced Secrets as files, which the
-  liveness probe compares with the variables so that a rotated secret restarts
-  the container (the `dex.clientSecrets.*` helpers in _helpers.tpl); and the
-  pages of templates/configmap-web.yaml, mounted one file each over their copies
-  in the image's web directory.
-- `image`, with `dex.dex.image` as the fallback for unset fields.
-- `nodeSelector` and `tolerations`, with the `architecture` shorthand merged in.
+Subcharts cannot read parent values. Configuration and web-page checksums,
+referenced Secrets, and architecture constraints must be resolved here before
+rendering the upstream Deployment. The web pages use subPath mounts, so
+ConfigMap updates require a pod rollout.
 */}}
 {{- $dex := index .Subcharts "dex" -}}
 {{- $values := deepCopy $dex.Values -}}

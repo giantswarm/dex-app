@@ -1,7 +1,7 @@
 {{/*
-The Deployment is a named template rendered by the parent chart
-(templates/deployment.yaml), which sets all its values. `livenessProbe` is not a
-value of the dex chart: the parent always sets it.
+The liveness probe is supplied through values so referenced Secret rotation
+can restart Dex after its startup environment becomes stale. The upstream
+chart has no configurable liveness probe.
 */}}
 {{- define "dex.deployment" -}}
 apiVersion: apps/v1

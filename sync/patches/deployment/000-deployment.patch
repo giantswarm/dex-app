@@ -1,12 +1,12 @@
 diff --git a/vendor/dex/templates/deployment.yaml b/helm/dex-app/charts/dex/templates/deployment.yaml
-index 607cafd..511a501 100644
+index 607cafd..66d2993 100644
 --- a/vendor/dex/templates/deployment.yaml
 +++ b/helm/dex-app/charts/dex/templates/deployment.yaml
 @@ -1,3 +1,9 @@
 +{{/*
-+The Deployment is a named template rendered by the parent chart
-+(templates/deployment.yaml), which sets all its values. `livenessProbe` is not a
-+value of the dex chart: the parent always sets it.
++The liveness probe is supplied through values so referenced Secret rotation
++can restart Dex after its startup environment becomes stale. The upstream
++chart has no configurable liveness probe.
 +*/}}
 +{{- define "dex.deployment" -}}
  apiVersion: apps/v1

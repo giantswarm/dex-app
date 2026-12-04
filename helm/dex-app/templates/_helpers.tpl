@@ -190,13 +190,17 @@ the key already names the client.
 {{/*
 Clean up and print extra static clients. A client declaring its secret as a
 reference (`secretRef: {name, key}`) is printed with `secretEnv` naming the
-variable the Deployment sets from that Secret; dex reads it at start-up.
+variable the Deployment sets from that Secret; dex reads it at start-up. A
+public client without grantTypes gets the login grants (dex.loginGrantTypes).
 */}}
 {{- define "print-clean-extra-static-clients" -}}
   {{- if . }}
     {{- $extraStaticClients := list nil -}}
     {{- range . -}}
       {{- $client := omit . "trustedPeerOf" -}}
+      {{- if and .public (not .grantTypes) -}}
+        {{- $client = set $client "grantTypes" (include "dex.loginGrantTypes" . | fromJsonArray) -}}
+      {{- end -}}
       {{- if .secretRef -}}
         {{- $client = set (omit $client "secretRef") "secretEnv" (include "dex.staticClient.secretEnvName" .id) -}}
       {{- end -}}
@@ -229,13 +233,18 @@ secret: {{ .client.clientSecret }}
 {{- end -}}
 
 {{- /*
-A built-in client without grantTypes gets the login grants and not token
-exchange: Dex accepts an empty client secret from a public client, so an
-unrestricted public client could exchange any ID token a login connector's
-issuer signed for another application.
+The grants of a client that names none and must not run a token exchange:
+Dex accepts an empty client secret from a public client, so an unrestricted
+public client could exchange any ID token a login connector's issuer signed
+for another application. Every built-in client, and every public extra client
+without grantTypes, gets them.
 */ -}}
+{{- define "dex.loginGrantTypes" -}}
+{{- list "authorization_code" "refresh_token" "urn:ietf:params:oauth:grant-type:device_code" | toJson -}}
+{{- end -}}
+
 {{- define "dex.staticClient.authorization" -}}
-grantTypes: {{ .grantTypes | default (list "authorization_code" "refresh_token" "urn:ietf:params:oauth:grant-type:device_code") | toJson }}
+grantTypes: {{ .grantTypes | default (include "dex.loginGrantTypes" . | fromJsonArray) | toJson }}
 {{- with .allowedConnectors }}
 allowedConnectors: {{ . | toJson }}
 {{- end }}

@@ -4,7 +4,9 @@ set -euo pipefail
 repository_root=$(git rev-parse --show-toplevel)
 container_runtime=${CONTAINER_RUNTIME:-docker}
 utility_image=gsoci.azurecr.io/giantswarm/alpine-k8s@sha256:13dc944ef9f90986517337e9145e0f25457a825ff2b5c285e06252542326e5aa
-work_directory=$(mktemp -d "${TMPDIR:-$HOME/.cache/tmp}/dex-client-grants-image.XXXXXX")
+temporary_root=${TMPDIR:-$HOME/.cache/tmp}
+mkdir -p "$temporary_root"
+work_directory=$(mktemp -d "$temporary_root/dex-client-grants-image.XXXXXX")
 container_id=
 cleanup() {
   if [[ -n "$container_id" ]]; then

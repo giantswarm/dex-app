@@ -5,7 +5,9 @@ chart=${1:-$(dirname "$0")/..}
 : "${DEX_BINARY:?Set DEX_BINARY to the Dex executable from the chart image}"
 : "${DEX_WEB_DIR:?Set DEX_WEB_DIR to the web directory from the image}"
 address="http://127.0.0.1:${DEX_TEST_PORT:-15556}"
-work=$(mktemp -d "${TMPDIR:-$HOME/.cache/tmp}/dex-client-grants.XXXXXX")
+temporary_root=${TMPDIR:-$HOME/.cache/tmp}
+mkdir -p "$temporary_root"
+work=$(mktemp -d "$temporary_root/dex-client-grants.XXXXXX")
 server_pid=
 cleanup() {
   if [[ -n "$server_pid" ]]; then

@@ -2,16 +2,16 @@
 {{ if .Values.oidc.customer.enabled }}
 {{- if .Values.oidc.customer.connectors -}}
 {{ $values := .Values }}
-{{ $resource := . }}
+{{ $root := . }}
 {{- range $id, $connector := .Values.oidc.customer.connectors }}
 {{- if kindIs "slice" $values.oidc.customer.connectors }}{{ $id = $connector.id }}{{ end }}
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "resource.dexk8sauth.name" $resource }}-{{ $id }}
+  name: {{ include "resource.dexk8sauth.name" $root }}-{{ $id }}
   labels:
-    {{- include "dexk8sauth.labels.common" $resource | nindent 4 }}
+    {{- include "dexk8sauth.labels.common" $root | nindent 4 }}
     app.kubernetes.io/name: dex-k8s-authenticator-{{ $id }}
     app.kubernetes.io/component: dex-k8s-authenticator-{{ $id }}
 spec:
@@ -23,9 +23,9 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: {{ include (print $resource.Template.BasePath "/dex-k8s-authenticator/configmap-customer.yaml") $resource | sha256sum }}
+        checksum/config: {{ include (print $root.Template.BasePath "/dex-k8s-authenticator/configmap-customer.yaml") $root | sha256sum }}
       labels:
-        {{- include "dexk8sauth.labels.common" $resource | nindent 8 }}
+        {{- include "dexk8sauth.labels.common" $root | nindent 8 }}
         app.kubernetes.io/name: dex-k8s-authenticator-{{ $id }}
         app.kubernetes.io/component: dex-k8s-authenticator-{{ $id }}
     spec:
@@ -36,7 +36,7 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       containers:
-      - name: {{ $resource.Chart.Name }}
+      - name: {{ $root.Chart.Name }}
         {{- if $values.isManagementCluster }}
         image: "{{ $values.registry.domain }}/{{ $values.client.image.name }}:{{ $values.client.image.tag }}"
         {{- else }}
@@ -101,7 +101,7 @@ spec:
       volumes:
       - name: config
         configMap:
-          name: {{ include "resource.dexk8sauth.name" $resource }}-{{ $id }}
+          name: {{ include "resource.dexk8sauth.name" $root }}-{{ $id }}
       {{- if $values.trustedRootCA }}
       - name: ca-cert
         secret:

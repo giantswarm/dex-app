@@ -241,6 +241,9 @@ idJAGPolicies: {{ . | toJson }}
 {{- end -}}
 
 {{- define "dex.staticClients.validate" -}}
+{{- if and (has "urn:ietf:params:oauth:token-type:id-jag" (.Values.oidc.tokenExchange.tokenTypes | default list)) .Values.oidc.grantTypes (not (has "urn:ietf:params:oauth:grant-type:token-exchange" .Values.oidc.grantTypes)) -}}
+{{- fail "ID-JAG issuance requires urn:ietf:params:oauth:grant-type:token-exchange in oidc.grantTypes" -}}
+{{- end -}}
 {{- $known := dict -}}
 {{- if .Values.oidc.giantswarm.connectorConfig.clientID -}}
 {{- $_ := set $known "giantswarm" true -}}
@@ -256,7 +259,7 @@ idJAGPolicies: {{ . | toJson }}
 {{- end -}}
 {{- $clients := include "dex.extraStaticClients" .Values.oidc.extraStaticClients | fromYamlArray -}}
 {{- range $name, $client := .Values.oidc.staticClients -}}
-{{- $clients = append $clients (merge (dict "id" $name) (deepCopy $client)) -}}
+{{- $clients = append $clients (merge (dict "id" $name "public" (has $name (list "grafana" "gsCLIAuth" "happa"))) (deepCopy $client)) -}}
 {{- end -}}
 {{- range $clients -}}
 {{- $id := .id -}}
@@ -272,8 +275,14 @@ idJAGPolicies: {{ . | toJson }}
 {{- if not (has "urn:ietf:params:oauth:token-type:id-jag" ($.Values.oidc.tokenExchange.tokenTypes | default list)) -}}
 {{- fail (printf "client %s: idJAGPolicies needs urn:ietf:params:oauth:token-type:id-jag in oidc.tokenExchange.tokenTypes" $id) -}}
 {{- end -}}
-{{- if or .public (has $id (list "grafana" "gsCLIAuth" "happa")) -}}
+{{- if .public -}}
 {{- fail (printf "client %s: a public client cannot have idJAGPolicies" $id) -}}
+{{- end -}}
+{{- $allowedAudiences := .idJAGPolicies.allowedAudiences -}}
+{{- range $audience, $_ := .idJAGPolicies.audienceClientIDs -}}
+{{- if not (has $audience $allowedAudiences) -}}
+{{- fail (printf "client %s: idJAGPolicies.audienceClientIDs key %s must be in allowedAudiences" $id $audience) -}}
+{{- end -}}
 {{- end -}}
 {{- end -}}
 {{- end -}}

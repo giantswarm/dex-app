@@ -216,7 +216,7 @@ See [Client grant restrictions](../../docs/client-grants.md) for server, connect
 
 ### ID-JAG issuance
 
-See [ID-JAG issuance](../../docs/id-jag.md). Off by default; it requires a Dex image carrying upstream dexidp/dex#4611.
+See [ID-JAG issuance](../../docs/id-jag.md) for client policies, audience client IDs, and staged activation. Off by default; it requires a released Dex image containing giantswarm/dex#109 and its upstream security follow-ups. This configures issuance at Dex; clients and Resource Authorization Servers implement redemption separately.
 
 ### Static clients
 

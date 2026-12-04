@@ -664,7 +664,7 @@
           "properties": {
             "tokenTypes": {
               "type": "array",
-              "description": "Token types enabled for token exchange (oauth2.tokenExchange.tokenTypes). Listing urn:ietf:params:oauth:token-type:id-jag enables ID-JAG issuance.",
+              "description": "Dex oauth2.tokenExchange.tokenTypes. Listing urn:ietf:params:oauth:token-type:id-jag enables ID-JAG issuance; ID and access token exchange remain available regardless of this list.",
               "items": {
                 "type": "string",
                 "enum": [
@@ -683,7 +683,7 @@
           "properties": {
             "keysRotationPeriod": {
               "type": "string",
-              "pattern": "^$|^([0-9]+(\\.[0-9]+)?(ns|us|\u00b5s|ms|s|m|h))+$",
+              "pattern": "^$|^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$",
               "description": "Signing key rotation period as a Go duration, rendered as Dex signer.config.keysRotationPeriod. Empty falls back to expiry.signingKeys, then 6h."
             }
           }
@@ -693,7 +693,7 @@
           "properties": {
             "signingKeys": {
               "type": "string",
-              "pattern": "^$|^([0-9]+(\\.[0-9]+)?(ns|us|\u00b5s|ms|s|m|h))+$",
+              "pattern": "^$|^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$",
               "description": "Deprecated: use signer.keysRotationPeriod. Used as the signing key rotation period when that is empty."
             },
             "idTokens": {
@@ -1406,7 +1406,7 @@
     },
     "idJAGPolicies": {
       "type": "object",
-      "description": "Audiences (Resource Authorization Server issuers) and scopes the client may request in an ID-JAG, rendered as the client's idJAGPolicies. Requires the id-jag token type in oidc.tokenExchange.tokenTypes; a public client cannot have one.",
+      "description": "Upstream Dex client policy for ID-JAG issuance. allowedAudiences identifies Resource Authorization Server issuers, not protected resource URLs. Requires the id-jag token type in oidc.tokenExchange.tokenTypes and a confidential client.",
       "properties": {
         "allowedAudiences": {
           "type": "array",
@@ -1414,11 +1414,21 @@
             "type": "string",
             "minLength": 1
           },
-          "minItems": 1
+          "minItems": 1,
+          "uniqueItems": true
         },
         "allowedScopes": {
           "type": "array",
           "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "audienceClientIDs": {
+          "type": "object",
+          "description": "Maps an allowed Resource Authorization Server issuer to this client's identifier registered there (the ID-JAG client_id claim). Without an entry Dex uses the requesting client's own ID.",
+          "additionalProperties": {
             "type": "string",
             "minLength": 1
           }

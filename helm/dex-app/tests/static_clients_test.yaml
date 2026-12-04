@@ -105,7 +105,7 @@ tests:
       - template: templates/secret-gs.yaml
         matchRegex:
           path: stringData["config.yaml"]
-          pattern: "- id: public-client\n  name: Public client\n  public: true\n"
+          pattern: "\n  id: public-client\n  name: Public client\n  public: true\n"
 
   - it: fails naming the client when an extra client sets both secret and secretRef
     set:
@@ -428,7 +428,7 @@ tests:
       - template: templates/secret-gs.yaml
         matchRegex:
           path: stringData["config.yaml"]
-          pattern: "- id: federation-spoke\n"
+          pattern: "\n  id: federation-spoke\n"
       - template: templates/secret-gs.yaml
         notMatchRegex:
           path: stringData["config.yaml"]

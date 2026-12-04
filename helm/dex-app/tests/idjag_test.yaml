@@ -1,0 +1,174 @@
+suite: ID-JAG issuance
+templates:
+  - templates/secret-gs.yaml
+tests:
+  - it: leaves ID-JAG issuance off by default
+    values:
+      - ./values/inline-static-clients.yaml
+    asserts:
+      - notMatchRegex:
+          path: stringData["config.yaml"]
+          pattern: 'tokenExchange:|idJAGPolicies:'
+
+  - it: renders the token types and a built-in client's policy
+    set:
+      oidc.tokenExchange.tokenTypes: [urn:ietf:params:oauth:token-type:id-jag]
+      oidc.staticClients.muster:
+        clientID: muster
+        clientSecret: test-secret
+        redirectURI: https://muster.example.test/callback
+        idJAGPolicies:
+          allowedAudiences: [https://mcp-kubernetes.example.test]
+          allowedScopes: [mcp]
+          audienceClientIDs:
+            https://mcp-kubernetes.example.test: backend-client
+    asserts:
+      - matchRegex:
+          path: stringData["config.yaml"]
+          pattern: 'oauth2:\n(  .*\n)*?  tokenExchange:\n    tokenTypes: \["urn:ietf:params:oauth:token-type:id-jag"\]'
+      - matchRegex:
+          path: stringData["config.yaml"]
+          pattern: 'name: muster\n(  .*\n)*  idJAGPolicies: \{"allowedAudiences":\["https://mcp-kubernetes.example.test"\],"allowedScopes":\["mcp"\],"audienceClientIDs":\{"https://mcp-kubernetes.example.test":"backend-client"\}\}'
+
+  - it: passes an extra client's policy through
+    set:
+      oidc.tokenExchange.tokenTypes: [urn:ietf:params:oauth:token-type:id-jag]
+      oidc.extraStaticClients:
+        gateway:
+          secret: test-secret
+          idJAGPolicies:
+            allowedAudiences: [https://chat.example.test]
+            audienceClientIDs:
+              https://chat.example.test: gateway-client
+    asserts:
+      - matchRegex:
+          path: stringData["config.yaml"]
+          pattern: 'idJAGPolicies:\n\s+allowedAudiences:\n\s+- https://chat.example.test'
+      - matchRegex:
+          path: stringData["config.yaml"]
+          pattern: 'audienceClientIDs:\n\s+https://chat.example.test: gateway-client'
+
+  - it: passes a legacy list client's audience client ID through
+    set:
+      oidc.tokenExchange.tokenTypes: [urn:ietf:params:oauth:token-type:id-jag]
+      oidc.extraStaticClients:
+        - id: gateway
+          name: Gateway
+          secret: test-secret
+          idJAGPolicies:
+            allowedAudiences: [https://chat.example.test]
+            audienceClientIDs:
+              https://chat.example.test: gateway-client
+    asserts:
+      - matchRegex:
+          path: stringData["config.yaml"]
+          pattern: 'audienceClientIDs:\n\s+https://chat.example.test: gateway-client'
+
+  - it: accepts a confidential extra client whose ID matches a built-in value key
+    set:
+      oidc.tokenExchange.tokenTypes: [urn:ietf:params:oauth:token-type:id-jag]
+      oidc.staticClients.grafana.clientID: ""
+      oidc.extraStaticClients:
+        grafana:
+          secret: test-secret
+          idJAGPolicies:
+            allowedAudiences: [https://chat.example.test]
+    asserts:
+      - matchRegex:
+          path: stringData["config.yaml"]
+          pattern: 'allowedAudiences:\n\s+- https://chat.example.test'
+
+  - it: refuses a mapped client ID for an audience outside the policy
+    set:
+      oidc.tokenExchange.tokenTypes: [urn:ietf:params:oauth:token-type:id-jag]
+      oidc.extraStaticClients:
+        gateway:
+          secret: test-secret
+          idJAGPolicies:
+            allowedAudiences: [https://chat.example.test]
+            audienceClientIDs:
+              https://other.example.test: gateway-client
+    asserts:
+      - failedTemplate:
+          errorPattern: 'client gateway: idJAGPolicies.audienceClientIDs key https://other.example.test must be in allowedAudiences'
+
+  - it: refuses an empty mapped client ID
+    set:
+      oidc.tokenExchange.tokenTypes: [urn:ietf:params:oauth:token-type:id-jag]
+      oidc.extraStaticClients:
+        gateway:
+          secret: test-secret
+          idJAGPolicies:
+            allowedAudiences: [https://chat.example.test]
+            audienceClientIDs:
+              https://chat.example.test: ""
+    asserts:
+      - failedTemplate: {}
+
+  - it: refuses issuance when server grants exclude token exchange
+    set:
+      oidc.grantTypes: [authorization_code]
+      oidc.tokenExchange.tokenTypes: [urn:ietf:params:oauth:token-type:id-jag]
+    asserts:
+      - failedTemplate:
+          errorPattern: 'ID-JAG issuance requires urn:ietf:params:oauth:grant-type:token-exchange in oidc.grantTypes'
+
+  - it: permits staging a policy before enabling the client's token exchange grant
+    set:
+      oidc.tokenExchange.tokenTypes: [urn:ietf:params:oauth:token-type:id-jag]
+      oidc.staticClients.muster:
+        clientID: muster
+        clientSecret: test-secret
+        redirectURI: https://muster.example.test/callback
+        grantTypes: [authorization_code, refresh_token]
+        idJAGPolicies:
+          allowedAudiences: [https://chat.example.test]
+    asserts:
+      - matchRegex:
+          path: stringData["config.yaml"]
+          pattern: 'grantTypes: \["authorization_code","refresh_token"\]'
+      - matchRegex:
+          path: stringData["config.yaml"]
+          pattern: 'idJAGPolicies: \{"allowedAudiences":\["https://chat.example.test"\]\}'
+
+  - it: refuses a policy without the id-jag token type
+    set:
+      oidc.staticClients.muster:
+        clientID: muster
+        clientSecret: test-secret
+        redirectURI: https://muster.example.test/callback
+        idJAGPolicies:
+          allowedAudiences: [https://mcp-kubernetes.example.test]
+    asserts:
+      - failedTemplate:
+          errorPattern: 'client muster: idJAGPolicies needs urn:ietf:params:oauth:token-type:id-jag in oidc.tokenExchange.tokenTypes'
+
+  - it: refuses a policy on a public built-in client
+    set:
+      oidc.tokenExchange.tokenTypes: [urn:ietf:params:oauth:token-type:id-jag]
+      oidc.staticClients.happa:
+        clientID: happa
+        redirectURI: https://happa.example.test
+        idJAGPolicies:
+          allowedAudiences: [https://mcp-kubernetes.example.test]
+    asserts:
+      - failedTemplate:
+          errorPattern: 'client happa: a public client cannot have idJAGPolicies'
+
+  - it: refuses a policy on a public extra client
+    set:
+      oidc.tokenExchange.tokenTypes: [urn:ietf:params:oauth:token-type:id-jag]
+      oidc.extraStaticClients:
+        cli:
+          public: true
+          idJAGPolicies:
+            allowedAudiences: [https://chat.example.test]
+    asserts:
+      - failedTemplate:
+          errorPattern: 'client cli: a public client cannot have idJAGPolicies'
+
+  - it: refuses an unknown token type
+    set:
+      oidc.tokenExchange.tokenTypes: [urn:example:unknown]
+    asserts:
+      - failedTemplate: {}

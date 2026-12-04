@@ -45,7 +45,7 @@ dex:
     image:
       registry: gsoci.azurecr.io
       name: giantswarm/dex/dex
-      tag: "2.46.1-gs.5"
+      tag: "2.46.1-gs.7"
       pullPolicy: IfNotPresent
   configSecret:
     # -- Enable creating a secret from the values passed to `config`.
@@ -252,6 +252,14 @@ oidc:
   # Empty leaves Dex's default, which does not include `client_credentials`.
   # Each client's grantTypes further restricts this list.
   grantTypes: []
+  tokenExchange:
+    # -- Token types enabled for token exchange, rendered as Dex's
+    # `oauth2.tokenExchange.tokenTypes`. Listing
+    # `urn:ietf:params:oauth:token-type:id-jag` enables issuing ID-JAGs
+    # (Identity Assertion JWT Authorization Grants) to the static clients that
+    # set `idJAGPolicies`. Empty leaves ID-JAG issuance off; ID and access
+    # tokens stay exchangeable either way.
+    tokenTypes: []
   signer:
     # -- How often Dex rotates its signing keys, rendered as Dex's
     # `signer.config.keysRotationPeriod`. Empty falls back to the deprecated

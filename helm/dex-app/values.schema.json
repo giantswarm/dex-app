@@ -659,6 +659,25 @@
           ],
           "description": "OAuth2 grant types Dex allows (oauth2.grantTypes), for every client. Empty leaves Dex's default, which does not include client_credentials; a list replaces that default."
         },
+        "tokenExchange": {
+          "type": "object",
+          "properties": {
+            "tokenTypes": {
+              "type": "array",
+              "description": "Dex oauth2.tokenExchange.tokenTypes. Listing urn:ietf:params:oauth:token-type:id-jag enables ID-JAG issuance; ID and access token exchange remain available regardless of this list.",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "urn:ietf:params:oauth:token-type:id_token",
+                  "urn:ietf:params:oauth:token-type:access_token",
+                  "urn:ietf:params:oauth:token-type:id-jag"
+                ]
+              },
+              "uniqueItems": true
+            }
+          },
+          "additionalProperties": false
+        },
         "signer": {
           "type": "object",
           "properties": {
@@ -921,6 +940,9 @@
             "properties": {
               "grantTypes": {
                 "$ref": "#/definitions/grantTypes"
+              },
+              "idJAGPolicies": {
+                "$ref": "#/definitions/idJAGPolicies"
               }
             }
           },
@@ -929,6 +951,9 @@
             "properties": {
               "grantTypes": {
                 "$ref": "#/definitions/grantTypes"
+              },
+              "idJAGPolicies": {
+                "$ref": "#/definitions/idJAGPolicies"
               }
             }
           }
@@ -1373,8 +1398,46 @@
         },
         "allowedConnectors": {
           "$ref": "#/definitions/allowedConnectors"
+        },
+        "idJAGPolicies": {
+          "$ref": "#/definitions/idJAGPolicies"
         }
       }
+    },
+    "idJAGPolicies": {
+      "type": "object",
+      "description": "Upstream Dex client policy for ID-JAG issuance. allowedAudiences identifies Resource Authorization Server issuers, not protected resource URLs. Requires the id-jag token type in oidc.tokenExchange.tokenTypes and a confidential client.",
+      "properties": {
+        "allowedAudiences": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "allowedScopes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "audienceClientIDs": {
+          "type": "object",
+          "description": "Maps an allowed Resource Authorization Server issuer to this client's identifier registered there (the ID-JAG client_id claim). Without an entry Dex uses the requesting client's own ID.",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "allowedAudiences"
+      ],
+      "additionalProperties": false
     }
   }
 }

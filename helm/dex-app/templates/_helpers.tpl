@@ -235,9 +235,15 @@ grantTypes: {{ . | toJson }}
 {{- with .allowedConnectors }}
 allowedConnectors: {{ . | toJson }}
 {{- end }}
+{{- with .idJAGPolicies }}
+idJAGPolicies: {{ . | toJson }}
+{{- end }}
 {{- end -}}
 
 {{- define "dex.staticClients.validate" -}}
+{{- if and (has "urn:ietf:params:oauth:token-type:id-jag" (.Values.oidc.tokenExchange.tokenTypes | default list)) .Values.oidc.grantTypes (not (has "urn:ietf:params:oauth:grant-type:token-exchange" .Values.oidc.grantTypes)) -}}
+{{- fail "ID-JAG issuance requires urn:ietf:params:oauth:grant-type:token-exchange in oidc.grantTypes" -}}
+{{- end -}}
 {{- $known := dict -}}
 {{- if .Values.oidc.giantswarm.connectorConfig.clientID -}}
 {{- $_ := set $known "giantswarm" true -}}
@@ -253,7 +259,7 @@ allowedConnectors: {{ . | toJson }}
 {{- end -}}
 {{- $clients := include "dex.extraStaticClients" .Values.oidc.extraStaticClients | fromYamlArray -}}
 {{- range $name, $client := .Values.oidc.staticClients -}}
-{{- $clients = append $clients (merge (dict "id" $name) (deepCopy $client)) -}}
+{{- $clients = append $clients (merge (dict "id" $name "public" (has $name (list "grafana" "gsCLIAuth" "happa"))) (deepCopy $client)) -}}
 {{- end -}}
 {{- range $clients -}}
 {{- $id := .id -}}
@@ -264,6 +270,20 @@ allowedConnectors: {{ . | toJson }}
 {{- end -}}
 {{- if and (has "client_credentials" (.grantTypes | default list)) (not (has "client_credentials" ($.Values.oidc.grantTypes | default list))) -}}
 {{- fail (printf "client %s: client_credentials must be enabled in oidc.grantTypes" $id) -}}
+{{- end -}}
+{{- if .idJAGPolicies -}}
+{{- if not (has "urn:ietf:params:oauth:token-type:id-jag" ($.Values.oidc.tokenExchange.tokenTypes | default list)) -}}
+{{- fail (printf "client %s: idJAGPolicies needs urn:ietf:params:oauth:token-type:id-jag in oidc.tokenExchange.tokenTypes" $id) -}}
+{{- end -}}
+{{- if .public -}}
+{{- fail (printf "client %s: a public client cannot have idJAGPolicies" $id) -}}
+{{- end -}}
+{{- $allowedAudiences := .idJAGPolicies.allowedAudiences -}}
+{{- range $audience, $_ := .idJAGPolicies.audienceClientIDs -}}
+{{- if not (has $audience $allowedAudiences) -}}
+{{- fail (printf "client %s: idJAGPolicies.audienceClientIDs key %s must be in allowedAudiences" $id $audience) -}}
+{{- end -}}
+{{- end -}}
 {{- end -}}
 {{- end -}}
 {{- end -}}

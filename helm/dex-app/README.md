@@ -17,6 +17,10 @@ There are several ways to install this app.
 
 ## Configuring
 
+See [Dex image settings](../../docs/images.md) for image overrides and digest pinning.
+
+The parent chart creates the Dex configuration Secret from `oidc` values. Keep `dex.configSecret.create: false`; enabling the subchart's Secret creation is rejected.
+
 You provide your configration via a custom `values.yaml` file. Here is an example using the connector for Azure Active Directory. More connector examples can be found below.
 
 ```yaml

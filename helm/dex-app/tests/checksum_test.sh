@@ -20,6 +20,7 @@ referenced='[{"id":"platform-manager","name":"Platform manager","secretRef":{"na
 
 base=$(checksum)
 again=$(checksum)
+with_subchart_secret_disabled=$(checksum --set dex.configSecret.create=false)
 for subchart_option in dex.configSecret.create dex.ingress.enabled dex.podDisruptionBudget.enabled; do
   if schema_error=$(checksum --set "$subchart_option=true" 2>&1); then
     fail "$subchart_option=true was accepted"
@@ -40,6 +41,7 @@ with_edited_page=$(chart=$edited_chart checksum)
 
 [[ $base =~ ^[0-9a-f]{64}$ ]] || fail "no sha256 checksum/config on the pod template: '$base'"
 [ "$base" = "$again" ] || fail "identical values rendered different checksums: $base $again"
+[ "$base" = "$with_subchart_secret_disabled" ] || fail "disabling subchart Secret creation changed checksum/config"
 [ "$base" != "$other_issuer" ] || fail "an issuer change left checksum/config unchanged"
 [ "$base" != "$with_client" ] || fail "a static client added left checksum/config unchanged"
 [ "$with_client" != "$with_referenced" ] || fail "a client secret moved to a referenced Secret left checksum/config unchanged"

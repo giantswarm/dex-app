@@ -326,6 +326,30 @@
           "description": "Name of the dex subchart's objects",
           "default": "dex"
         },
+        "image": {
+          "type": "object",
+          "description": "Non-empty fields override dex.dex.image; digest takes precedence over tag",
+          "properties": {
+            "repository": {
+              "type": "string",
+              "description": "Image repository, including registry; empty uses dex.dex.image.registry and name"
+            },
+            "tag": {
+              "type": "string",
+              "description": "Image tag; empty uses dex.dex.image.tag"
+            },
+            "digest": {
+              "type": "string",
+              "description": "Image digest, such as sha256:<hex>; non-empty selects a digest instead of a tag"
+            },
+            "pullPolicy": {
+              "type": "string",
+              "enum": ["", "Always", "Never", "IfNotPresent"],
+              "description": "Image pull policy; empty uses dex.dex.image.pullPolicy"
+            }
+          },
+          "additionalProperties": false
+        },
         "serviceAccount": {
           "type": "object",
           "description": "ServiceAccount of the dex pods",

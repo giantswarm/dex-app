@@ -50,6 +50,12 @@ dex:
   # -- Name of the dex subchart's objects, including the Service used by
   # the parent chart's ingress and route.
   fullnameOverride: dex
+  # -- Image fields take precedence over dex.dex.image when non-empty.
+  image:
+    repository: ""
+    tag: ""
+    digest: ""
+    pullPolicy: ""
   configSecret:
     # -- Must be false: the parent chart creates the Dex configuration Secret
     # from `oidc` values.

@@ -24,8 +24,9 @@ dexidp/dex#5180 and dexidp/dex#5181, and two settings:
 The server needs the token-exchange grant in `oidc.grantTypes` when that list
 is set. To issue grants, the client and the connector that issued the subject
 ID token must also permit token exchange in their respective `grantTypes`.
-Empty lists inherit Dex's defaults; explicit lists replace them. The client
-authenticates to Dex with its client secret. Its registration and
+An empty server list uses Dex's defaults. Empty client or connector lists do
+not restrict token exchange. The client authenticates to Dex with its client
+secret. Its registration and
 authentication at the Resource Authorization Server are independent.
 
 | Setting or parameter | Meaning |

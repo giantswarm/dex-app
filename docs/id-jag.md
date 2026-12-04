@@ -52,6 +52,7 @@ oidc:
     - urn:ietf:params:oauth:token-type:id-jag
   staticClients:
     muster:
+      grantTypes: [authorization_code, refresh_token]
       idJAGPolicies:
         allowedAudiences:
         - https://authorization.example.com
@@ -61,11 +62,13 @@ oidc:
           https://authorization.example.com: muster-backend-client
 ```
 
-This example augments an already configured confidential `muster` client. Its
-ID-JAG request sends `audience=https://authorization.example.com` and, for
-example, `resource=https://mcp.example.com/mcp`. Audience and resource can share
-a host, but must be taken from their respective metadata rather than inferred
-from each other.
+This example stages the policy on an already configured confidential `muster`
+client while keeping token exchange disabled. Retain any other login grants
+that client needs. After activation, its ID-JAG request sends
+`audience=https://authorization.example.com` and, for example,
+`resource=https://mcp.example.com/mcp`. Audience and resource can share a host,
+but must be taken from their respective metadata rather than inferred from
+each other.
 
 For an existing client, enable issuance in two stages. Upstream
 [dexidp/dex#5179](https://github.com/dexidp/dex/pull/5179) types newly issued

@@ -1,5 +1,5 @@
 {{- if .Values.ingress.enabled }}
-{{- $fullName := include "dex.fullname" . }}
+{{- $fullName := include "dex.fullname" .Subcharts.dex }}
 {{- $svcPort := .Values.dex.service.ports.http.port }}
 {{- $host := "" }}
 {{- if eq (include "is-workload-cluster" .) "true" }}
@@ -52,7 +52,7 @@ spec:
             pathType: Prefix
             backend:
               service:
-                name: {{ include "dex.name" . }}
+                name: {{ $fullName }}
                 port:
                   number: {{ $svcPort }}
 {{- end }}

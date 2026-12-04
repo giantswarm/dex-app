@@ -92,7 +92,8 @@ not implement ID-JAG redemption, MCP authorization discovery, per-resource
 access-token validation, user or group access policy, or A2A authentication.
 This issuance path accepts Dex ID tokens issued to the requesting client. It
 does not implement actor-token delegation, refresh-token subjects, multiple
-resources, or group claims. Do not send `authorization_details`: the carried
-upstream implementation ignores it and does not implement Rich Authorization
-Requests. Use explicit `scope` and `resource` and validate them at the Resource
-Authorization Server.
+resources, or group claims. This flow uses `scope` and `resource`, not Rich
+Authorization Requests. Do not send `authorization_details`: the carried
+upstream implementation ignores it. Its rejection is addressed separately in
+[dexidp/dex#5237](https://github.com/dexidp/dex/pull/5237) and is not carried here.
+The Resource Authorization Server must validate the resource and scopes.

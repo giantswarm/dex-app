@@ -4,6 +4,72 @@ templates:
   - templates/secret-gs.yaml
   - charts/dex/templates/deployment.yaml
 tests:
+  - it: preserves legacy image overrides when upstream fields are empty
+    template: templates/deployment.yaml
+    set:
+      dex.dex.image:
+        registry: registry.example.test
+        name: identity/dex
+        tag: legacy
+        pullPolicy: Always
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: registry.example.test/identity/dex:legacy
+      - equal:
+          path: spec.template.spec.containers[0].imagePullPolicy
+          value: Always
+
+  - it: gives non-empty upstream image fields precedence over legacy overrides
+    template: templates/deployment.yaml
+    set:
+      dex.dex.image:
+        registry: registry.example.test
+        name: identity/legacy
+        tag: legacy
+        pullPolicy: Always
+      dex.image:
+        repository: canonical.example.test/identity/dex
+        tag: canonical
+        pullPolicy: Never
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: canonical.example.test/identity/dex:canonical
+      - equal:
+          path: spec.template.spec.containers[0].imagePullPolicy
+          value: Never
+
+  - it: selects a digest on the legacy repository independently of the tag
+    template: templates/deployment.yaml
+    set:
+      dex.dex.image.tag: ""
+      dex.image.digest: sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: gsoci.azurecr.io/giantswarm/dex/dex@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+
+  - it: selects a digest on an upstream repository instead of either tag
+    template: templates/deployment.yaml
+    set:
+      dex.image:
+        repository: registry.example.test/identity/dex
+        tag: ignored
+        digest: sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: registry.example.test/identity/dex@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+
+  - it: refuses an empty tag without a digest
+    template: templates/deployment.yaml
+    set:
+      dex.dex.image.tag: ""
+    asserts:
+      - failedTemplate:
+          errorMessage: dex.image.tag or dex.dex.image.tag is required without dex.image.digest
+
   - it: renders the dex Deployment from the parent chart with a checksum of the dex configuration
     template: templates/deployment.yaml
     set:

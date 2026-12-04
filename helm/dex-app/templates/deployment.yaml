@@ -16,7 +16,7 @@ values:
   the container (the `dex.clientSecrets.*` helpers in _helpers.tpl); and the
   pages of templates/configmap-web.yaml, mounted one file each over their copies
   in the image's web directory.
-- `image`, from `dex.dex.image`.
+- `image`, with `dex.dex.image` as the fallback for unset fields.
 - `nodeSelector` and `tolerations`, with the `architecture` shorthand merged in.
 */}}
 {{- $dex := index .Subcharts "dex" -}}
@@ -24,8 +24,13 @@ values:
 {{- $refs := concat (include "dex.staticClients.secretRefs" . | fromYamlArray) (include "dex.connectors.secretRefs" . | fromYamlArray) -}}
 {{- $checksum := print (include (print $.Template.BasePath "/secret-gs.yaml") .) (include "dex-app.webTemplates.data" .) | sha256sum -}}
 {{- $_ := set $values "podAnnotations" (merge (dict "checksum/config" $checksum) ($values.podAnnotations | default dict)) -}}
-{{- with $values.dex.image -}}
-{{- $_ := set $values "image" (dict "repository" (printf "%s/%s" .registry .name) "tag" .tag "pullPolicy" .pullPolicy) -}}
+{{- $image := $values.image -}}
+{{- $legacyImage := $values.dex.image -}}
+{{- $_ := set $image "repository" ($image.repository | default (printf "%s/%s" $legacyImage.registry $legacyImage.name)) -}}
+{{- $_ := set $image "tag" ($image.tag | default $legacyImage.tag) -}}
+{{- $_ := set $image "pullPolicy" ($image.pullPolicy | default $legacyImage.pullPolicy) -}}
+{{- if not $image.digest -}}
+{{- $_ := required "dex.image.tag or dex.dex.image.tag is required without dex.image.digest" $image.tag -}}
 {{- end -}}
 {{- $volumes := list (dict "name" "tmp-volume" "emptyDir" dict) -}}
 {{- $mounts := list (dict "name" "tmp-volume" "mountPath" "/tmp") -}}

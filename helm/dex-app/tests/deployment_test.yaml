@@ -205,3 +205,81 @@ tests:
           content:
             name: extra
             mountPath: /extra
+
+  - it: keeps an explicit proxy override without duplicate environment names
+    template: templates/deployment.yaml
+    set:
+      oidc.issuerAddress: dex.example.test
+      cluster.proxy:
+        http: http://proxy.example.test:3128
+        https: http://proxy.example.test:3128
+        noProxy: 10.0.0.0/8,.svc,.cluster.local
+      dex.envVars:
+        - name: HTTPS_PROXY
+          value: http://other-proxy.example.test:3128
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].env
+          value:
+            - name: HTTP_PROXY
+              value: http://proxy.example.test:3128
+            - name: NO_PROXY
+              value: $(KUBERNETES_SERVICE_HOST),127.0.0.1,localhost,.svc,.cluster.local,10.0.0.0/8,.svc,.cluster.local
+            - name: HTTPS_PROXY
+              value: http://other-proxy.example.test:3128
+
+  - it: sets no proxy variable when the cluster has no proxy
+    template: templates/deployment.yaml
+    set:
+      oidc.issuerAddress: dex.example.test
+    asserts:
+      - isNullOrEmpty:
+          path: spec.template.spec.containers[0].env
+
+  - it: preserves an HTTPS proxy supplied through the env map
+    template: templates/deployment.yaml
+    set:
+      cluster.proxy.https: http://proxy.example.test:3128
+      dex.env.HTTPS_PROXY: http://customer.example.test:3128
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].env
+          value:
+            - name: HTTPS_PROXY
+              value: http://customer.example.test:3128
+            - name: NO_PROXY
+              value: $(KUBERNETES_SERVICE_HOST),127.0.0.1,localhost,.svc,.cluster.local
+
+  - it: supplies bypasses with an HTTPS-only proxy and referenced client
+    template: templates/deployment.yaml
+    set:
+      cluster.proxy.https: http://proxy.example.test:3128
+      oidc.extraStaticClients:
+        - id: application
+          secretRef: {name: client-secret, key: secret}
+    asserts:
+      - lengthEqual:
+          path: spec.template.spec.containers[0].env
+          count: 3
+      - equal:
+          path: spec.template.spec.containers[0].env[0].name
+          value: DEX_CLIENT_SECRET_APPLICATION
+      - equal:
+          path: spec.template.spec.containers[0].env[1].name
+          value: HTTPS_PROXY
+      - equal:
+          path: spec.template.spec.containers[0].env[2]
+          value:
+            name: NO_PROXY
+            value: $(KUBERNETES_SERVICE_HOST),127.0.0.1,localhost,.svc,.cluster.local
+
+  - it: supports bypass-only configuration
+    template: templates/deployment.yaml
+    set:
+      cluster.proxy.noProxy: 10.96.0.0/12
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].env
+          value:
+            - name: NO_PROXY
+              value: $(KUBERNETES_SERVICE_HOST),127.0.0.1,localhost,.svc,.cluster.local,10.96.0.0/12

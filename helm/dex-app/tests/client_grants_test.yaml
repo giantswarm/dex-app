@@ -16,13 +16,32 @@ tests:
           path: stringData["config.yaml"]
           pattern: 'token-exchange'
 
-  - it: leaves extra clients without grantTypes to Dex's default policy
+  - it: gives public extra clients without grantTypes the login grants but not token exchange
     values:
       - ./values/inline-static-clients.yaml
     asserts:
       - matchRegex:
           path: stringData["config.yaml"]
-          pattern: 'id: extra-public\n  name: Extra public\n  public: true\n- '
+          pattern: 'grantTypes:\n  - authorization_code\n  - refresh_token\n  - urn:ietf:params:oauth:grant-type:device_code\n  id: extra-public\n  name: Extra public\n  public: true\n'
+
+  - it: leaves confidential extra clients without grantTypes to Dex's default policy
+    values:
+      - ./values/inline-static-clients.yaml
+    asserts:
+      - matchRegex:
+          path: stringData["config.yaml"]
+          pattern: '- id: extra-confidential\n  name: Extra confidential\n  redirectURIs:\n  - https://extra.example.test/callback\n  secret: extra-confidential-secret\n- '
+
+  - it: keeps the grants a public extra client lists
+    set:
+      oidc.extraStaticClients:
+        portal:
+          public: true
+          grantTypes: [authorization_code]
+    asserts:
+      - matchRegex:
+          path: stringData["config.yaml"]
+          pattern: 'grantTypes:\n  - authorization_code\n  id: portal\n  public: true'
 
   - it: renders token exchange on a built-in client that lists it
     set:

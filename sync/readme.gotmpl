@@ -17,17 +17,10 @@ There are several ways to install this app.
 
 ## Configuring
 
-You provide your configration via a custom `values.yaml` file. Here is an example using the connector for Azure Active Directory. More connector examples can be found below.
+You provide your configuration via a custom `values.yaml` file. Here is an example using the connector for Azure Active Directory. More connector examples can be found below.
 
 ```yaml
 isWorkloadCluster: true
-services:
-  kubernetes:
-    api:
-      caPem: |
-        -----BEGIN CERTIFICATE-----
-        M...=
-        -----END CERTIFICATE-----
 oidc:
   signer:
     keysRotationPeriod: 6h
@@ -47,7 +40,7 @@ oidc:
 
 Some notes:
 
-- `.service.kubernetes.api.caPem` is the CA certificate of your workload cluster in PEM format. At Giant Swarm, you can retrieve this certificate via the [kubectl gs login](https://docs.giantswarm.io/reference/kubectl-gs/login/) command, when creating a client certificate for the workload cluster. It ends up in Base46-encoded form in your kubectl config file. The CA certificate is required by Dex K8s Authenticator.
+- When the customer dex-k8s-authenticator is enabled with `deployDexK8SAuthenticator: true` and `oidc.customer.enabled: true`, `clusterCA` supplies its Kubernetes API CA certificate in PEM format on workload clusters. On management clusters it reads the namespace's `kube-root-ca.crt` ConfigMap. `services.kubernetes.api.caPem` is not read. These settings do not configure Dex's trust in an upstream identity provider.
 
 - The `redirectURI` in your connector configuration must contain the proper host name for Dex's own ingress. In the default form, it contains the workload cluster name (replace `<CLUSTER>` with the actual name) and a base domain (replace `<BASEDOMAIN>` with the proper base domain).
 
@@ -287,26 +280,27 @@ They are defined in `oidc.extraStaticClients`, either as a list or as a map keye
 The structure of each custom static client object is exactly the same as in upstream Dex, plus `secretRef`:
 
 ```yaml
-extraStaticClients:
-- id: "client-id"
-  secret: "client-secret"
-  trustedPeers:
-  - "https://example.com"
-  public: true
-  name: "client-name-1"
-  logoURL: "https://example.com/logo"
-- idEnv: "CLIENT_ID"
-  secretEnv: "CLIENT_SECRET"
-  redirectURIs:
-  - "https://example.com/redirect"
-  name: "client-name-2"
-- id: "client-id-3"
-  secretRef:
-    name: "dex-client-client-id-3"
-    key: "secret"
-  redirectURIs:
-  - "https://example.com/redirect"
-  name: "client-name-3"
+oidc:
+  extraStaticClients:
+  - id: "client-id"
+    secret: "client-secret"
+    trustedPeers:
+    - "https://example.com"
+    public: true
+    name: "client-name-1"
+    logoURL: "https://example.com/logo"
+  - idEnv: "CLIENT_ID"
+    secretEnv: "CLIENT_SECRET"
+    redirectURIs:
+    - "https://example.com/redirect"
+    name: "client-name-2"
+  - id: "client-id-3"
+    secretRef:
+      name: "dex-client-client-id-3"
+      key: "secret"
+    redirectURIs:
+    - "https://example.com/redirect"
+    name: "client-name-3"
 ```
 
 **Notes:**
@@ -323,19 +317,20 @@ Extra static clients can also be configured as trusted peers of the pre-defined 
 **Add the extra static client id to the list of `trustedPeers` in the pre-defined static client:**
 
 ```yaml
-staticClients:
-  dexK8SAuthenticator:
-    clientAddress: "dex.installation.basedomain.io"
-    clientSecret: "default-client-dex-authenticator-secret"
-    trustedPeers:
-    - "client-id"
-extraStaticClients:
-- id: "client-id"
-  name: "client-name-1"
-  secret: "client-secret"
+oidc:
+  staticClients:
+    dexK8SAuthenticator:
+      clientAddress: "dex.installation.basedomain.io"
+      clientSecret: "default-client-dex-authenticator-secret"
+      trustedPeers:
+      - "client-id"
+  extraStaticClients:
+  - id: "client-id"
+    name: "client-name-1"
+    secret: "client-secret"
 ```
 
-It will produce the same configuration:
+The relevant Dex configuration entries are:
 
 ```yaml
 staticClients:
@@ -347,7 +342,6 @@ staticClients:
 - id: client-id
   name: client-name-1
   secret: client-secret
-  public: true
 ```
 Duplicities are prevented in case an ID of any additional trusted peer equals an automatically pre-populated trusted peer ID.
 

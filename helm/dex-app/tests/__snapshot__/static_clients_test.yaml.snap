@@ -85,7 +85,11 @@ renders the configuration and the container environment of inline clients unchan
         redirectURIs:
         - https://extra.example.test/callback
         secret: extra-confidential-secret
-      - id: extra-public
+      - grantTypes:
+        - authorization_code
+        - refresh_token
+        - urn:ietf:params:oauth:grant-type:device_code
+        id: extra-public
         name: Extra public
         public: true
       - idEnv: EXTRA_CLIENT_ID

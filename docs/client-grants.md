@@ -12,7 +12,9 @@ narrows `oidc.grantTypes`; it never enables a grant the installation leaves off.
   signed for another application into a token for this installation. The
   schema refuses `client_credentials` on a built-in client,
   `dexK8SAuthenticator` included.
-- An extra client (`oidc.extraStaticClients`, list or map form) without `grantTypes`
+- A public extra client (`oidc.extraStaticClients`, list or map form, with
+  `public: true`) without `grantTypes` gets the same three grants as a built-in
+  client, for the same reason. A confidential extra client without `grantTypes`
   uses the server policy without a chart-generated grant list. Dex requires an
   application to opt in to `client_credentials` explicitly.
 - `allowedConnectors` on a built-in client limits the connectors it signs in through.

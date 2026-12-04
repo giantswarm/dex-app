@@ -48,8 +48,16 @@ The Dex image must support per-client `grantTypes`. An older image ignores the f
 and lets every confidential client use `client_credentials` once `oidc.grantTypes`
 lists it.
 
-Run the chart checks with `make test-chart`. To exercise the token endpoint using
-the chart's configuration and the released image's binary and web assets:
+Run the chart checks with `make test-chart`. The protocol CI job uses the chart's
+released image, extracts its binary and web assets without starting it, and runs
+the protocol check in a resource-limited container without external networking:
+
+```bash
+bash helm/dex-app/tests/client_grants_container_test.sh
+```
+
+Set `CONTAINER_RUNTIME=podman` to use Podman. To use an already extracted binary
+and web assets instead:
 
 ```bash
 DEX_BINARY=/path/to/usr/local/bin/dex DEX_WEB_DIR=/path/to/srv/dex/web \
@@ -60,5 +68,6 @@ The protocol check uses loopback HTTP and in-memory storage. It verifies that
 clients with default or explicit login grants cannot obtain application tokens,
 an opted-in application can, and both login clients still accept authorization
 code requests. It also verifies that a public built-in client is refused token
-exchange but still signs in with the authorization code and device flows, and
-that a client listing token exchange can use it.
+exchange, redeems an authorization code with S256 PKCE, and completes device
+approval and code redemption with S256 PKCE. Both completed flows return access,
+ID and refresh tokens. A client listing token exchange can use it.

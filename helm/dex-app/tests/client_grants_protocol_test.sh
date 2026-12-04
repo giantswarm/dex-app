@@ -20,7 +20,7 @@ umask 077
 cat > "$work/values.yaml" <<'YAML'
 oidc:
   issuerAddress: dex.example.test
-  grantTypes: [authorization_code, refresh_token, client_credentials, "urn:ietf:params:oauth:grant-type:token-exchange"]
+  grantTypes: [authorization_code, refresh_token, client_credentials, "urn:ietf:params:oauth:grant-type:device_code", "urn:ietf:params:oauth:grant-type:token-exchange"]
   giantswarm:
     connectors:
       mock:
@@ -50,7 +50,7 @@ oidc:
       grantTypes: ["urn:ietf:params:oauth:grant-type:token-exchange"]
 YAML
 
-client_secret=$(openssl rand -hex 32)
+client_secret=$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')
 TEST_CLIENT_SECRET="$client_secret" yq -i '
   .oidc.staticClients.muster.clientSecret = strenv(TEST_CLIENT_SECRET) |
   .oidc.extraStaticClients.login-default.secret = strenv(TEST_CLIENT_SECRET) |
@@ -136,15 +136,57 @@ status=$(curl --silent --show-error --output "$work/response.json" --write-out '
 jq -e '.access_token != null' "$work/response.json" > /dev/null
 printf 'exchange: token exchange issued a token\n'
 
-status=$(curl --silent --show-error --output "$work/authorization.html" --write-out '%{http_code}' \
+verifier=dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk
+challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM
+redirect_uri=http://localhost:8085/oauth/callback
+curl --silent --show-error --max-time 10 --cookie-jar "$work/cookies" \
+  --dump-header "$work/headers" --output "$work/authorization.html" \
   --get --data-urlencode 'client_id=cli-public' --data-urlencode 'response_type=code' \
-  --data-urlencode 'scope=openid' --data-urlencode 'state=protocol-test' \
-  --data-urlencode 'redirect_uri=http://localhost:8085/oauth/callback' "$address/auth")
-[[ "$status" == 302 || "$status" == 303 ]]
-printf 'cli-public: authorization_code accepted\n'
-
-status=$(curl --silent --show-error --output "$work/response.json" --write-out '%{http_code}' \
-  --data 'client_id=cli-public' --data 'scope=openid' "$address/device/code")
+  --data-urlencode 'scope=openid offline_access' --data-urlencode 'state=protocol-test' \
+  --data-urlencode "code_challenge=$challenge" --data-urlencode 'code_challenge_method=S256' \
+  --data-urlencode "redirect_uri=$redirect_uri" "$address/auth"
+callback=
+for ((redirects = 0; redirects < 10; redirects++)); do
+  location=$(awk 'tolower($1) == "location:" {sub(/\r$/, "", $2); print $2}' "$work/headers")
+  case "$location" in
+    "$redirect_uri"\?*) callback=$location; break ;;
+    "$address"/*) ;;
+    /*) location=$address$location ;;
+    *) printf '%s\n' 'Authorization did not redirect to Dex or the registered callback' >&2; exit 1 ;;
+  esac
+  curl --silent --show-error --fail --max-time 10 --cookie "$work/cookies" --cookie-jar "$work/cookies" \
+    --dump-header "$work/headers" --output "$work/authorization.html" "$location"
+done
+[[ "$callback" == *'state=protocol-test'* ]]
+code=$(printf '%s\n' "$callback" | sed -n 's/.*[?&]code=\([^&]*\).*/\1/p')
+[[ -n "$code" ]]
+status=$(curl --silent --show-error --max-time 10 --output "$work/response.json" --write-out '%{http_code}' \
+  --data 'client_id=cli-public' --data 'grant_type=authorization_code' \
+  --data-urlencode "redirect_uri=$redirect_uri" --data-urlencode "code=$code" \
+  --data-urlencode "code_verifier=$verifier" "$address/token")
 [[ "$status" == 200 ]]
-jq -e '.device_code != null' "$work/response.json" > /dev/null
-printf 'cli-public: device code issued\n'
+jq -e '.access_token != null and .id_token != null and .refresh_token != null and .token_type == "bearer"' \
+  "$work/response.json" > /dev/null
+printf 'cli-public: authorization code redeemed with S256 PKCE\n'
+
+status=$(curl --silent --show-error --max-time 10 --output "$work/device.json" --write-out '%{http_code}' \
+  --data 'client_id=cli-public' --data 'scope=openid offline_access' \
+  --data-urlencode "code_challenge=$challenge" --data 'code_challenge_method=S256' "$address/device/code")
+[[ "$status" == 200 ]]
+jq -e '.device_code != null and .user_code != null and .verification_uri_complete != null' "$work/device.json" > /dev/null
+verification_uri=$(jq -r .verification_uri_complete "$work/device.json")
+curl --silent --show-error --fail --max-time 10 --output "$work/device.html" "$verification_uri"
+verification_action=$(sed -n 's/.*<form[^>]*action="\([^"]*\)".*/\1/p' "$work/device.html")
+[[ "$verification_action" == /device/auth/verify_code ]]
+status=$(curl --silent --show-error --location --max-redirs 10 --max-time 10 \
+  --cookie "$work/cookies" --cookie-jar "$work/cookies" --output "$work/device-approved.html" --write-out '%{http_code}' \
+  --data-urlencode "user_code=$(jq -r .user_code "$work/device.json")" "$address$verification_action")
+[[ "$status" == 200 ]]
+status=$(curl --silent --show-error --max-time 10 --output "$work/response.json" --write-out '%{http_code}' \
+  --data 'client_id=cli-public' --data 'grant_type=urn:ietf:params:oauth:grant-type:device_code' \
+  --data-urlencode "device_code=$(jq -r .device_code "$work/device.json")" \
+  --data-urlencode "code_verifier=$verifier" "$address/token")
+[[ "$status" == 200 ]]
+jq -e '.access_token != null and .id_token != null and .refresh_token != null and .token_type == "bearer"' \
+  "$work/response.json" > /dev/null
+printf 'cli-public: approved device code redeemed with S256 PKCE\n'

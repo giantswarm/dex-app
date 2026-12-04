@@ -228,10 +228,14 @@ secret: {{ .client.clientSecret }}
 {{- end -}}
 {{- end -}}
 
+{{- /*
+A built-in client without grantTypes gets the login grants and not token
+exchange: Dex accepts an empty client secret from a public client, so an
+unrestricted public client could exchange any ID token a login connector's
+issuer signed for another application.
+*/ -}}
 {{- define "dex.staticClient.authorization" -}}
-{{- with .grantTypes }}
-grantTypes: {{ . | toJson }}
-{{- end }}
+grantTypes: {{ .grantTypes | default (list "authorization_code" "refresh_token" "urn:ietf:params:oauth:grant-type:device_code") | toJson }}
 {{- with .allowedConnectors }}
 allowedConnectors: {{ . | toJson }}
 {{- end }}

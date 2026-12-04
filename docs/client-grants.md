@@ -4,9 +4,14 @@ An optional `grantTypes` list sets Dex's per-client grant restriction. Dex
 refuses any other grant for that client with `unauthorized_client`. The list only
 narrows `oidc.grantTypes`; it never enables a grant the installation leaves off.
 
-- A built-in client (`oidc.staticClients.<name>`) without `grantTypes` uses Dex's
-  default policy. The schema refuses `client_credentials` on a built-in
-  client, `dexK8SAuthenticator` included.
+- A built-in client (`oidc.staticClients.<name>`) without `grantTypes` gets
+  `authorization_code`, `refresh_token` and
+  `urn:ietf:params:oauth:grant-type:device_code`. Token exchange needs an
+  explicit list: Dex accepts an empty secret from a public client, so a public
+  client allowed to exchange could turn any ID token a login connector's issuer
+  signed for another application into a token for this installation. The
+  schema refuses `client_credentials` on a built-in client,
+  `dexK8SAuthenticator` included.
 - An extra client (`oidc.extraStaticClients`, list or map form) without `grantTypes`
   uses the server policy without a chart-generated grant list. Dex requires an
   application to opt in to `client_credentials` explicitly.
@@ -43,8 +48,16 @@ The Dex image must support per-client `grantTypes`. An older image ignores the f
 and lets every confidential client use `client_credentials` once `oidc.grantTypes`
 lists it.
 
-Run the chart checks with `make test-chart`. To exercise the token endpoint using
-the chart's configuration and the released image's binary and web assets:
+Run the chart checks with `make test-chart`. The protocol CI job uses the chart's
+released image, extracts its binary and web assets without starting it, and runs
+the protocol check in a resource-limited container without external networking:
+
+```bash
+bash helm/dex-app/tests/client_grants_container_test.sh
+```
+
+Set `CONTAINER_RUNTIME=podman` to use Podman. To use an already extracted binary
+and web assets instead:
 
 ```bash
 DEX_BINARY=/path/to/usr/local/bin/dex DEX_WEB_DIR=/path/to/srv/dex/web \
@@ -54,4 +67,7 @@ DEX_BINARY=/path/to/usr/local/bin/dex DEX_WEB_DIR=/path/to/srv/dex/web \
 The protocol check uses loopback HTTP and in-memory storage. It verifies that
 clients with default or explicit login grants cannot obtain application tokens,
 an opted-in application can, and both login clients still accept authorization
-code requests.
+code requests. It also verifies that a public built-in client is refused token
+exchange, redeems an authorization code with S256 PKCE, and completes device
+approval and code redemption with S256 PKCE. Both completed flows return access,
+ID and refresh tokens. A client listing token exchange can use it.

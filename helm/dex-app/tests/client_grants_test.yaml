@@ -2,13 +2,39 @@ suite: client grant restrictions
 templates:
   - templates/secret-gs.yaml
 tests:
-  - it: leaves default grant policy to Dex without stamping grant lists
+  - it: gives built-in clients without grantTypes the login grants but not token exchange
     values:
       - ./values/inline-static-clients.yaml
     asserts:
+      - matchRegex:
+          path: stringData["config.yaml"]
+          pattern: 'name: gscliauth\n  grantTypes: \["authorization_code","refresh_token","urn:ietf:params:oauth:grant-type:device_code"\]\n'
+      - matchRegex:
+          path: stringData["config.yaml"]
+          pattern: 'id: happa\n  public: true\n(  .*\n)*  grantTypes: \["authorization_code","refresh_token","urn:ietf:params:oauth:grant-type:device_code"\]\n'
       - notMatchRegex:
           path: stringData["config.yaml"]
-          pattern: 'grantTypes:'
+          pattern: 'token-exchange'
+
+  - it: leaves extra clients without grantTypes to Dex's default policy
+    values:
+      - ./values/inline-static-clients.yaml
+    asserts:
+      - matchRegex:
+          path: stringData["config.yaml"]
+          pattern: 'id: extra-public\n  name: Extra public\n  public: true\n- '
+
+  - it: renders token exchange on a built-in client that lists it
+    set:
+      oidc.staticClients.muster:
+        clientID: muster
+        clientSecret: test-secret
+        redirectURI: https://muster.example.test/callback
+        grantTypes: [authorization_code, refresh_token, "urn:ietf:params:oauth:grant-type:token-exchange"]
+    asserts:
+      - matchRegex:
+          path: stringData["config.yaml"]
+          pattern: 'name: muster\n(  .*\n)*  grantTypes: \["authorization_code","refresh_token","urn:ietf:params:oauth:grant-type:token-exchange"\]\n'
 
   - it: renders explicit client grants and known connector restrictions
     set:

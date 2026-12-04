@@ -34,6 +34,7 @@ authentication at the Resource Authorization Server are independent.
 | `idJAGPolicies.allowedAudiences` | Resource Authorization Server issuer identifiers, matching the ID-JAG `aud` claim. These are not MCP resource identifiers. |
 | `idJAGPolicies.allowedScopes` | Scopes Dex may include for this client across its allowed audiences. Requested scopes are intersected with this list; an entirely refused nonempty request fails. An omitted scope requests an unscoped grant, even when the list is empty. The Resource Authorization Server applies its own policy. |
 | `idJAGPolicies.audienceClientIDs` | Each allowed issuer's registration of this client, used as the ID-JAG `client_id`. Omit an entry only when that ID equals the client's Dex ID. |
+| `idJAGPolicies.audienceClaims` | Per allowed issuer, the subject ID token claims copied into its ID-JAGs; only `groups`. Needs a Dex image carrying dexidp/dex#5239 (giantswarm/dex#110). With a verified email the ID-JAG also carries `email_verified`. |
 | Token request `resource` | The protected resource identifier, distinct from `audience`. MCP clients must send the discovered resource identifier unchanged. Dex supports one resource per ID-JAG request. |
 | Token request `connector_id` | Dex's extension identifying the connector that issued the subject ID token. This is not an OAuth-standard parameter. |
 

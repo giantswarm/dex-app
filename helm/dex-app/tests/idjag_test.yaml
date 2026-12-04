@@ -92,6 +92,49 @@ tests:
       - failedTemplate:
           errorPattern: 'client gateway: idJAGPolicies.audienceClientIDs key https://other.example.test must be in allowedAudiences'
 
+  - it: passes the claims per audience through
+    set:
+      oidc.tokenExchange.tokenTypes: [urn:ietf:params:oauth:token-type:id-jag]
+      oidc.staticClients.muster:
+        clientID: muster
+        clientSecret: test-secret
+        redirectURI: https://muster.example.test/callback
+        idJAGPolicies:
+          allowedAudiences: [https://mcp-kubernetes.example.test]
+          audienceClaims:
+            https://mcp-kubernetes.example.test: [groups]
+    asserts:
+      - matchRegex:
+          path: stringData["config.yaml"]
+          pattern: '"audienceClaims":\{"https://mcp-kubernetes.example.test":\["groups"\]\}'
+
+  - it: refuses claims for an audience outside the policy
+    set:
+      oidc.tokenExchange.tokenTypes: [urn:ietf:params:oauth:token-type:id-jag]
+      oidc.extraStaticClients:
+        gateway:
+          secret: test-secret
+          idJAGPolicies:
+            allowedAudiences: [https://chat.example.test]
+            audienceClaims:
+              https://other.example.test: [groups]
+    asserts:
+      - failedTemplate:
+          errorPattern: 'client gateway: idJAGPolicies.audienceClaims key https://other.example.test must be in allowedAudiences'
+
+  - it: refuses an unsupported claim
+    set:
+      oidc.tokenExchange.tokenTypes: [urn:ietf:params:oauth:token-type:id-jag]
+      oidc.extraStaticClients:
+        gateway:
+          secret: test-secret
+          idJAGPolicies:
+            allowedAudiences: [https://chat.example.test]
+            audienceClaims:
+              https://chat.example.test: [email]
+    asserts:
+      - failedTemplate: {}
+
   - it: refuses an empty mapped client ID
     set:
       oidc.tokenExchange.tokenTypes: [urn:ietf:params:oauth:token-type:id-jag]

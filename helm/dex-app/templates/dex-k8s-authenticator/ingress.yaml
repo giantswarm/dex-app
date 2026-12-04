@@ -46,14 +46,14 @@ spec:
 {{- if .Values.oidc.customer.enabled }}
 {{- if .Values.oidc.customer.connectors -}}
 {{ $values := .Values -}}
-{{ $resource := . }}
+{{ $root := . }}
 {{- range $id, $connector := .Values.oidc.customer.connectors }}
 {{- if kindIs "slice" $values.oidc.customer.connectors }}{{ $id = $connector.id }}{{ end }}
       - path: {{ include "dexk8sauth.customer.path" (dict "values" $values "id" $id) }}
         pathType: Prefix
         backend:
           service:
-            name: {{ include "resource.dexk8sauth.name" $resource }}-{{ $id }}
+            name: {{ include "resource.dexk8sauth.name" $root }}-{{ $id }}
             port:
               name: http
 {{- end }}

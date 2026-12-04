@@ -2,16 +2,16 @@
 {{ if .Values.oidc.customer.enabled }}
 {{- if .Values.oidc.customer.connectors -}}
 {{ $values := .Values }}
-{{ $resource := . }}
+{{ $root := . }}
 {{- range $id, $connector := .Values.oidc.customer.connectors }}
 {{- if kindIs "slice" $values.oidc.customer.connectors }}{{ $id = $connector.id }}{{ end }}
 ---
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: {{ include "resource.dexk8sauth.name" $resource }}-{{ $id }}
+  name: {{ include "resource.dexk8sauth.name" $root }}-{{ $id }}
   labels:
-    {{- include "dexk8sauth.labels.common" $resource | nindent 4 }}
+    {{- include "dexk8sauth.labels.common" $root | nindent 4 }}
 data:
   config.yaml: |-
     listen: http://0.0.0.0:5555
@@ -43,7 +43,7 @@ data:
       {{- end }}
       k8s_ca_pem: ${KUBERNETES_CACERT}
       redirect_uri: https://{{ $values.oidc.staticClients.dexK8SAuthenticator.clientAddress }}{{ include "dexk8sauth.customer.path" (dict "values" $values "id" $id) }}callback
-    {{- else if eq (include "is-workload-cluster" $resource) "true" }}
+    {{- else if eq (include "is-workload-cluster" $root) "true" }}
     - name: {{ $values.clusterID }}
       description: "Cluster Kubernetes API {{ $values.clusterID }}"
       short_description: "{{ $values.clusterID }} cluster"

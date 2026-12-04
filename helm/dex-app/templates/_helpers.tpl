@@ -235,6 +235,9 @@ grantTypes: {{ . | toJson }}
 {{- with .allowedConnectors }}
 allowedConnectors: {{ . | toJson }}
 {{- end }}
+{{- with .idJAGPolicies }}
+idJAGPolicies: {{ . | toJson }}
+{{- end }}
 {{- end -}}
 
 {{- define "dex.staticClients.validate" -}}
@@ -264,6 +267,14 @@ allowedConnectors: {{ . | toJson }}
 {{- end -}}
 {{- if and (has "client_credentials" (.grantTypes | default list)) (not (has "client_credentials" ($.Values.oidc.grantTypes | default list))) -}}
 {{- fail (printf "client %s: client_credentials must be enabled in oidc.grantTypes" $id) -}}
+{{- end -}}
+{{- if .idJAGPolicies -}}
+{{- if not (has "urn:ietf:params:oauth:token-type:id-jag" ($.Values.oidc.tokenExchange.tokenTypes | default list)) -}}
+{{- fail (printf "client %s: idJAGPolicies needs urn:ietf:params:oauth:token-type:id-jag in oidc.tokenExchange.tokenTypes" $id) -}}
+{{- end -}}
+{{- if or .public (has $id (list "grafana" "gsCLIAuth" "happa")) -}}
+{{- fail (printf "client %s: a public client cannot have idJAGPolicies" $id) -}}
+{{- end -}}
 {{- end -}}
 {{- end -}}
 {{- end -}}

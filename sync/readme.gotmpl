@@ -214,6 +214,10 @@ cluster:
 
 See [Client grant restrictions](../../docs/client-grants.md) for server, connector and per-client grants. Per-client restrictions require a Dex image containing giantswarm/dex#106.
 
+### ID-JAG issuance
+
+See [ID-JAG issuance](../../docs/id-jag.md). Off by default; it requires a Dex image carrying upstream dexidp/dex#4611.
+
 ### Static clients
 
 In addition to a few pre-defined static clients Dex app supports the possibility to define custom static clients as well.

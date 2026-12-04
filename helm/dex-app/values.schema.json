@@ -659,12 +659,31 @@
           ],
           "description": "OAuth2 grant types Dex allows (oauth2.grantTypes), for every client. Empty leaves Dex's default, which does not include client_credentials; a list replaces that default."
         },
+        "tokenExchange": {
+          "type": "object",
+          "properties": {
+            "tokenTypes": {
+              "type": "array",
+              "description": "Token types enabled for token exchange (oauth2.tokenExchange.tokenTypes). Listing urn:ietf:params:oauth:token-type:id-jag enables ID-JAG issuance.",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "urn:ietf:params:oauth:token-type:id_token",
+                  "urn:ietf:params:oauth:token-type:access_token",
+                  "urn:ietf:params:oauth:token-type:id-jag"
+                ]
+              },
+              "uniqueItems": true
+            }
+          },
+          "additionalProperties": false
+        },
         "signer": {
           "type": "object",
           "properties": {
             "keysRotationPeriod": {
               "type": "string",
-              "pattern": "^$|^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$",
+              "pattern": "^$|^([0-9]+(\\.[0-9]+)?(ns|us|\u00b5s|ms|s|m|h))+$",
               "description": "Signing key rotation period as a Go duration, rendered as Dex signer.config.keysRotationPeriod. Empty falls back to expiry.signingKeys, then 6h."
             }
           }
@@ -674,7 +693,7 @@
           "properties": {
             "signingKeys": {
               "type": "string",
-              "pattern": "^$|^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$",
+              "pattern": "^$|^([0-9]+(\\.[0-9]+)?(ns|us|\u00b5s|ms|s|m|h))+$",
               "description": "Deprecated: use signer.keysRotationPeriod. Used as the signing key rotation period when that is empty."
             },
             "idTokens": {
@@ -921,6 +940,9 @@
             "properties": {
               "grantTypes": {
                 "$ref": "#/definitions/grantTypes"
+              },
+              "idJAGPolicies": {
+                "$ref": "#/definitions/idJAGPolicies"
               }
             }
           },
@@ -929,6 +951,9 @@
             "properties": {
               "grantTypes": {
                 "$ref": "#/definitions/grantTypes"
+              },
+              "idJAGPolicies": {
+                "$ref": "#/definitions/idJAGPolicies"
               }
             }
           }
@@ -1373,8 +1398,36 @@
         },
         "allowedConnectors": {
           "$ref": "#/definitions/allowedConnectors"
+        },
+        "idJAGPolicies": {
+          "$ref": "#/definitions/idJAGPolicies"
         }
       }
+    },
+    "idJAGPolicies": {
+      "type": "object",
+      "description": "Audiences (Resource Authorization Server issuers) and scopes the client may request in an ID-JAG, rendered as the client's idJAGPolicies. Requires the id-jag token type in oidc.tokenExchange.tokenTypes; a public client cannot have one.",
+      "properties": {
+        "allowedAudiences": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "allowedScopes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "allowedAudiences"
+      ],
+      "additionalProperties": false
     }
   }
 }

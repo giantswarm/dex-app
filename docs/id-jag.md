@@ -9,12 +9,14 @@ ID-JAG to the Resource Authorization Server using the
 That authorization server issues the access token the client uses at the
 protected resource, such as an MCP server.
 
-Issuance is off by default. The bundled Dex image, `2.46.1-gs.8`, contains
+Issuance is off by default. The bundled Dex image, `2.46.1-gs.9`, contains
 [giantswarm/dex#109](https://github.com/giantswarm/dex/pull/109), including
 upstream dexidp/dex#4611, dexidp/dex#5150, dexidp/dex#5179,
 dexidp/dex#5180 and dexidp/dex#5181, and
 [giantswarm/dex#110](https://github.com/giantswarm/dex/pull/110), carrying
-dexidp/dex#5239. Enabling issuance needs two settings:
+dexidp/dex#5239, and
+[giantswarm/dex#111](https://github.com/giantswarm/dex/pull/111), carrying
+dexidp/dex#5267. Enabling issuance needs two settings:
 
 - `oidc.tokenExchange.tokenTypes` lists `urn:ietf:params:oauth:token-type:id-jag`.
 - Each client that may obtain ID-JAGs sets `idJAGPolicies`: the audiences
@@ -38,7 +40,7 @@ authentication at the Resource Authorization Server are independent.
 | `idJAGPolicies.audienceClientIDs` | Each allowed issuer's registration of this client, used as the ID-JAG `client_id`. Omit an entry only when that ID equals the client's Dex ID. |
 | `idJAGPolicies.audienceClaims` | Per allowed issuer, the subject ID token claims copied into its ID-JAGs; only `groups`. With a verified email the ID-JAG also carries `email_verified`. |
 | Token request `resource` | The protected resource identifier, distinct from `audience`. MCP clients must send the discovered resource identifier unchanged. Dex supports one resource per ID-JAG request. |
-| Token request `connector_id` | Dex's extension identifying the connector that issued the subject ID token. This is not an OAuth-standard parameter. |
+| Token request `connector_id` | Optional. Dex's extension naming the connector that issued the subject ID token; without it Dex reads the connector from the token. When sent it must match. This is not an OAuth-standard parameter. |
 
 `idJAGPolicies` and its field names are upstream Dex configuration, not
 standard OAuth metadata. The token type

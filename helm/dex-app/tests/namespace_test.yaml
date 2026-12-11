@@ -1,0 +1,35 @@
+suite: Dex namespace override
+templates:
+  - templates/deployment.yaml
+  - charts/dex/templates/deployment.yaml
+  - charts/dex/templates/service.yaml
+  - templates/secret-gs.yaml
+  - templates/configmap-web.yaml
+  - templates/pdb.yaml
+  - templates/ingress.yaml
+  - templates/httproute.yaml
+  - templates/cnp.yaml
+capabilities:
+  apiVersions:
+    - policy/v1/PodDisruptionBudget
+    - cilium.io/v2/CiliumNetworkPolicy
+set:
+  dex.namespaceOverride: other
+  oidc.issuerAddress: dex.example.test
+  route.enabled: true
+  route.securityPolicy.enabled: true
+tests:
+  - it: puts Dex and the parent resources it uses in the same namespace
+    templates:
+      - templates/deployment.yaml
+      - charts/dex/templates/service.yaml
+      - templates/secret-gs.yaml
+      - templates/configmap-web.yaml
+      - templates/pdb.yaml
+      - templates/ingress.yaml
+      - templates/httproute.yaml
+      - templates/cnp.yaml
+    asserts:
+      - equal:
+          path: metadata.namespace
+          value: other

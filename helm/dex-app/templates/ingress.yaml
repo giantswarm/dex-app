@@ -1,5 +1,4 @@
 {{- if .Values.ingress.enabled }}
-{{- $fullName := include "dex.fullname" . }}
 {{- $svcPort := .Values.dex.service.ports.http.port }}
 {{- $host := "" }}
 {{- if eq (include "is-workload-cluster" .) "true" }}
@@ -13,7 +12,7 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: {{ include "dex.name" . }}
-  namespace: {{ include "dex.namespace" . }}
+  namespace: {{ include "dex.namespace" .Subcharts.dex }}
   labels:
     {{- include "dex.labels" . | nindent 4 }}
   annotations:

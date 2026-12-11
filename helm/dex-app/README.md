@@ -17,17 +17,10 @@ There are several ways to install this app.
 
 ## Configuring
 
-You provide your configration via a custom `values.yaml` file. Here is an example using the connector for Azure Active Directory. More connector examples can be found below.
+You provide your configuration via a custom `values.yaml` file. Here is an example using the connector for Azure Active Directory. More connector examples can be found below.
 
 ```yaml
 isWorkloadCluster: true
-services:
-  kubernetes:
-    api:
-      caPem: |
-        -----BEGIN CERTIFICATE-----
-        M...=
-        -----END CERTIFICATE-----
 oidc:
   signer:
     keysRotationPeriod: 6h
@@ -47,11 +40,51 @@ oidc:
 
 Some notes:
 
-- `.service.kubernetes.api.caPem` is the CA certificate of your workload cluster in PEM format. At Giant Swarm, you can retrieve this certificate via the [kubectl gs login](https://docs.giantswarm.io/reference/kubectl-gs/login/) command, when creating a client certificate for the workload cluster. It ends up in Base46-encoded form in your kubectl config file. The CA certificate is required by Dex K8s Authenticator.
+- When the customer dex-k8s-authenticator is enabled with `deployDexK8SAuthenticator: true` and `oidc.customer.enabled: true`, `clusterCA` supplies its Kubernetes API CA certificate in PEM format on workload clusters. On management clusters it reads the namespace's `kube-root-ca.crt` ConfigMap. `services.kubernetes.api.caPem` is not read. These settings do not configure Dex's trust in an upstream identity provider.
 
 - The `redirectURI` in your connector configuration must contain the proper host name for Dex's own ingress. In the default form, it contains the workload cluster name (replace `<CLUSTER>` with the actual name) and a base domain (replace `<BASEDOMAIN>` with the proper base domain).
 
 - If you configure more than one connector, make sure to set a unique `id` for each one. Be aware that this version of Dex is configured to prefix all user group names with the connector ID. So if your connector's `id` is `customer`, a membership in group `devops` will appear as `customer:devops`.
+
+### Connectors and clients from several values sources
+
+Helm merges maps from several values sources (`-f` files, Flux `valuesFrom`) key by key, but a list from a later source replaces the earlier list whole. `oidc.giantswarm.connectors`, `oidc.customer.connectors` and `oidc.extraStaticClients` therefore also accept a map keyed by id, so each source can add its own entries:
+
+```yaml
+oidc:
+  giantswarm:
+    connectors:
+      giantswarm-hub:
+        connectorType: oidc
+        connectorName: Hub
+        config:
+          issuer: https://dex.hub.example.com
+          clientID: federation-spoke
+          redirectURI: https://dex.spoke.example.com/callback
+        clientSecretRef:
+          name: dex-connector-giantswarm-hub
+          key: client-secret
+```
+
+On the hub, register the client for that spoke in the hub's values:
+
+```yaml
+oidc:
+  extraStaticClients:
+    federation-spoke:
+      name: Federation for spoke
+      secretRef:
+        name: dex-client-federation-spoke
+        key: secret
+      redirectURIs:
+      - https://dex.spoke.example.com/callback
+```
+
+- The key is the id: an `id` inside a map entry is ignored, and `idEnv` is refused for an extra static client.
+- Give each id a single writer. Two sources that set the same id merge field by field into one entry.
+- A list in one source and a map in another do not merge: the later source replaces the collection.
+- A connector `clientSecretRef` needs `config` (not `connectorConfig`). Dex does not start until the referenced Secret and key exist, and restarts when the Secret changes.
+- Connector map entries are validated strictly (type, name, configuration, no unknown fields). Extra static client map entries must be objects, but unknown fields are accepted. Connector list entries only need an `id` and a configuration.
 
 ### Other connector types
 
@@ -160,7 +193,7 @@ ingress:
     clusterIssuer: ""
 ```
 
-Then create a Secret in the `dex` namespace, which contains the TLS certificate and private key in the following format:
+Then create a Secret in the namespace Dex is installed in, containing the TLS certificate and private key:
 
 ```yaml
 apiVersion: v1
@@ -174,7 +207,11 @@ data:
   tls.key: ...
 ```
 
-In case a custom certification authority is used, it needs to be exposed to the individual app components and set as trusted, otherwise the components will not be able to communicate with each other and the app may not work as expected. This can be achieved by providing an additional set of values to the app configuration:
+When `deployDexK8SAuthenticator: true`, also create `dex-k8s-authenticator-tls` in the authenticator's namespace for the login host. Its certificate must cover that host.
+
+For values carried from older chart versions, replace `ingress.tls.letsencrypt: false` with `ingress.tls.clusterIssuer: ""`. The `caPemB64` and `externalSecret` keys are no longer read.
+
+`trustedRootCA` configures only the customer dex-k8s-authenticator, and only when `deployDexK8SAuthenticator: true`. It does not configure trust in the Dex container. To make that authenticator trust a custom certification authority, provide:
 
 Provide a reference to an existing Secret resource, which contains the custom certification authority:
 
@@ -184,7 +221,7 @@ trustedRootCA:
   secretName: "name-of-the-custom-ca-secret"
 ```
 
-The referenced Secret needs to be created in the `dex` namespace and contain the custom CA certificate in a property with a name matching the one set in the user values (`trustedRootCA.name`):
+Create the referenced Secret in the namespace dex-k8s-authenticator is installed in. It must contain the CA certificate under the key named by `trustedRootCA.name`:
 
 ```yaml
 apiVersion: v1
@@ -218,33 +255,52 @@ See [Client grant restrictions](../../docs/client-grants.md) for server, connect
 
 See [ID-JAG issuance](../../docs/id-jag.md) for client policies, audience client IDs, and staged activation. Off by default; it requires a released Dex image containing giantswarm/dex#109 and its upstream security follow-ups. This configures issuance at Dex; clients and Resource Authorization Servers implement redemption separately.
 
+### OAuth2 response types
+
+Dex only accepts the response types listed in `oidc.responseTypes`:
+
+```yaml
+oidc:
+  responseTypes:
+    - "code"
+```
+
+The default is `code` only (authorization code flow).
+
+`token` and `id_token` enable the OAuth2 implicit flow.
+The implicit flow is considered insecure and using it is highly discouraged.
+If a client of yours genuinely needs the implicit or hybrid flow, set this value explicitly to add them back.
+
+Note that this list is also what dex publishes as `response_types_supported` in its OIDC discovery document, so clients that pick a flow from provider metadata will follow it.
+
 ### Static clients
 
 In addition to a few pre-defined static clients Dex app supports the possibility to define custom static clients as well.
-They need to be defined as an array of object in a specific property of the configuration yaml file called `extraStaticClients`.
+They are defined in `oidc.extraStaticClients`, either as a list or as a map keyed by client id (see [Connectors and clients from several values sources](#connectors-and-clients-from-several-values-sources)).
 The structure of each custom static client object is exactly the same as in upstream Dex, plus `secretRef`:
 
 ```yaml
-extraStaticClients:
-- id: "client-id"
-  secret: "client-secret"
-  trustedPeers:
-  - "https://example.com"
-  public: true
-  name: "client-name-1"
-  logoURL: "https://example.com/logo"
-- idEnv: "CLIENT_ID"
-  secretEnv: "CLIENT_SECRET"
-  redirectURIs:
-  - "https://example.com/redirect"
-  name: "client-name-2"
-- id: "client-id-3"
-  secretRef:
-    name: "dex-client-client-id-3"
-    key: "secret"
-  redirectURIs:
-  - "https://example.com/redirect"
-  name: "client-name-3"
+oidc:
+  extraStaticClients:
+  - id: "client-id"
+    secret: "client-secret"
+    trustedPeers:
+    - "https://example.com"
+    public: true
+    name: "client-name-1"
+    logoURL: "https://example.com/logo"
+  - idEnv: "CLIENT_ID"
+    secretEnv: "CLIENT_SECRET"
+    redirectURIs:
+    - "https://example.com/redirect"
+    name: "client-name-2"
+  - id: "client-id-3"
+    secretRef:
+      name: "dex-client-client-id-3"
+      key: "secret"
+    redirectURIs:
+    - "https://example.com/redirect"
+    name: "client-name-3"
 ```
 
 **Notes:**
@@ -261,19 +317,20 @@ Extra static clients can also be configured as trusted peers of the pre-defined 
 **Add the extra static client id to the list of `trustedPeers` in the pre-defined static client:**
 
 ```yaml
-staticClients:
-  dexK8SAuthenticator:
-    clientAddress: "dex.installation.basedomain.io"
-    clientSecret: "default-client-dex-authenticator-secret"
-    trustedPeers:
-    - "client-id"
-extraStaticClients:
-- id: "client-id"
-  name: "client-name-1"
-  secret: "client-secret"
+oidc:
+  staticClients:
+    dexK8SAuthenticator:
+      clientAddress: "dex.installation.basedomain.io"
+      clientSecret: "default-client-dex-authenticator-secret"
+      trustedPeers:
+      - "client-id"
+  extraStaticClients:
+  - id: "client-id"
+    name: "client-name-1"
+    secret: "client-secret"
 ```
 
-It will produce the same configuration:
+The relevant Dex configuration entries are:
 
 ```yaml
 staticClients:
@@ -285,7 +342,6 @@ staticClients:
 - id: client-id
   name: client-name-1
   secret: client-secret
-  public: true
 ```
 Duplicities are prevented in case an ID of any additional trusted peer equals an automatically pre-populated trusted peer ID.
 

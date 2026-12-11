@@ -1,0 +1,88 @@
+suite: dex Service backends
+templates:
+  - templates/deployment.yaml
+  - templates/secret-gs.yaml
+  - charts/dex/templates/deployment.yaml
+  - charts/dex/templates/service.yaml
+  - charts/dex/templates/servicemonitor.yaml
+  - templates/ingress.yaml
+  - templates/httproute.yaml
+set:
+  oidc.issuerAddress: dex.example.test
+  ingress.enabled: true
+  route.enabled: true
+tests:
+  - it: uses the default Service name for both backends
+    asserts:
+      - template: charts/dex/templates/service.yaml
+        equal:
+          path: metadata.name
+          value: dex
+      - template: charts/dex/templates/servicemonitor.yaml
+        equal:
+          path: spec.jobLabel
+          value: app.kubernetes.io/name
+      - template: charts/dex/templates/service.yaml
+        equal:
+          path: metadata.labels["app.kubernetes.io/name"]
+          value: dex
+      - template: templates/ingress.yaml
+        equal:
+          path: spec.rules[0].http.paths[0].backend.service.name
+          value: dex
+      - template: templates/httproute.yaml
+        equal:
+          path: spec.rules[0].backendRefs[0].name
+          value: dex
+
+  - it: follows the overridden Service name in both backends
+    set:
+      dex.fullnameOverride: mydex
+    asserts:
+      - template: charts/dex/templates/service.yaml
+        equal:
+          path: metadata.name
+          value: mydex
+      - template: charts/dex/templates/servicemonitor.yaml
+        equal:
+          path: spec.jobLabel
+          value: app.kubernetes.io/name
+      - template: charts/dex/templates/service.yaml
+        equal:
+          path: metadata.labels["app.kubernetes.io/name"]
+          value: dex
+      - template: templates/ingress.yaml
+        equal:
+          path: spec.rules[0].http.paths[0].backend.service.name
+          value: mydex
+      - template: templates/httproute.yaml
+        equal:
+          path: spec.rules[0].backendRefs[0].name
+          value: mydex
+
+  - it: follows the release-derived Service name when the override is empty
+    release:
+      name: foo
+    set:
+      dex.fullnameOverride: ""
+    asserts:
+      - template: charts/dex/templates/service.yaml
+        equal:
+          path: metadata.name
+          value: foo-dex
+      - template: charts/dex/templates/servicemonitor.yaml
+        equal:
+          path: spec.jobLabel
+          value: app.kubernetes.io/name
+      - template: charts/dex/templates/service.yaml
+        equal:
+          path: metadata.labels["app.kubernetes.io/name"]
+          value: dex
+      - template: templates/ingress.yaml
+        equal:
+          path: spec.rules[0].http.paths[0].backend.service.name
+          value: foo-dex
+      - template: templates/httproute.yaml
+        equal:
+          path: spec.rules[0].backendRefs[0].name
+          value: foo-dex

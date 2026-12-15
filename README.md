@@ -130,6 +130,23 @@ Note:
 - `<GITHUB_ORG_NAME>` is your GitHub organization name. For example, the part `myorg` in `https://github.com/myorg`.
 - `<GITHUB_TEAM_SLUG>` is the part of the team's URL representing the team name. For example, the part `my-team` in `https://github.com/orgs/myorg/teams/my-team`.
 
+#### Token exchange audience check
+
+By default an `oidc` connector accepts, on token exchange, an ID token the upstream issued to any client. Set `validateTokenExchangeAudience: true` in its configuration to accept only ID tokens whose `aud` contains the connector's `clientID`. Then:
+
+- the connector needs a `clientID`, otherwise Dex does not start;
+- a token with several audiences passes when one of them is the `clientID`; `azp` is not checked;
+- an `access_token` exchange through the connector is refused, because the userinfo path cannot check the audience.
+
+```yaml
+      connectorConfig: |-
+        issuer: https://<UPSTREAM_ISSUER>
+        clientID: <CLIENT-ID-THE-UPSTREAM-ISSUES-TOKENS-TO>
+        validateTokenExchangeAudience: true
+```
+
+The option needs a Dex image containing giantswarm/dex#112 (`2.46.1-gs.10` or later), which carries dexidp/dex#5165.
+
 ### Installing the Chart in Giant Swarm workload clusters
 
 The app is installed in workload clusters, via our [app platform](https://docs.giantswarm.io/tutorials/fleet-management/app-platform/).

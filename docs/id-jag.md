@@ -9,7 +9,7 @@ ID-JAG to the Resource Authorization Server using the
 That authorization server issues the access token the client uses at the
 protected resource, such as an MCP server.
 
-Issuance is off by default. The bundled Dex image, `2.46.1-gs.9`, contains
+Issuance is off by default. The bundled Dex image, `2.46.1-gs.10`, contains
 [giantswarm/dex#109](https://github.com/giantswarm/dex/pull/109), including
 upstream dexidp/dex#4611, dexidp/dex#5150, dexidp/dex#5179,
 dexidp/dex#5180 and dexidp/dex#5181, and

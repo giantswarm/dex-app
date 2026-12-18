@@ -15,7 +15,3 @@ dex-k8s-authenticator
 {{- define "resource.dexk8sauth.networkPolicy.name" -}}
 {{- include "resource.dexk8sauth.name" . -}}-network-policy
 {{- end -}}
-
-{{- define "resource.dexk8sauth.psp.name" -}}
-{{- include "resource.dexk8sauth.name" . -}}-psp
-{{- end -}}

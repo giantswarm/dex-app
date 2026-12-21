@@ -5,6 +5,10 @@ Expand the name of the chart.
 dex
 {{- end }}
 
+{{- define "dex-app.logoURI" -}}
+{{- coalesce .Values.logoURI .Values.dex.logoURI .Values.client.logoURI -}}
+{{- end -}}
+
 {{/*
 Namespace for all resources to be installed into
 If not defined in values file then the helm release namespace is used

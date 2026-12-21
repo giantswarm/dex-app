@@ -4,6 +4,16 @@
   "description": "Schema for validating values.yaml for the dex-app Helm chart",
   "type": "object",
   "properties": {
+    "client": {
+      "type": "object",
+      "properties": {
+        "logoURI": {"type": "string", "description": "Logo URI for Dex and dex-k8s-authenticator"}
+      },
+      "additionalProperties": true
+    },
+    "logoURI": {"type": "string", "description": "Compatibility override for client.logoURI"},
+    "extraVolumes": {"not": {}, "description": "Removed: use dex.volumes"},
+    "extraVolumeMounts": {"not": {}, "description": "Removed: use dex.volumeMounts"},
     "config": {
       "type": "object",
       "description": "Dex configuration object",
@@ -549,19 +559,12 @@
             }
           }
         },
-        "extraVolumes": {
-          "type": "array",
-          "description": "Extra volumes to add to the pod"
-        },
-        "extraVolumeMounts": {
-          "type": "array",
-          "description": "Extra volume mounts to add to the container"
-        },
         "logoURI": {
           "type": "string",
-          "format": "uri",
-          "description": "URI for the logo"
+          "description": "Compatibility override for client.logoURI"
         },
+        "extraVolumes": {"not": {}, "description": "Removed: use dex.volumes"},
+        "extraVolumeMounts": {"not": {}, "description": "Removed: use dex.volumeMounts"},
         "https": {
           "type": "object",
           "properties": {

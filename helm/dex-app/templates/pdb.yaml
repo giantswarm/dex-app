@@ -2,6 +2,9 @@
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
+  {{- with .Values.dex.namespaceOverride }}
+  namespace: {{ include "dex.namespace" $.Subcharts.dex }}
+  {{- end }}
   name: {{ include "resource.dex.name" . }}
   labels:
     {{- include "dex.labels" . | nindent 4 }}

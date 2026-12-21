@@ -20,6 +20,14 @@ referenced='[{"id":"platform-manager","name":"Platform manager","secretRef":{"na
 
 base=$(checksum)
 again=$(checksum)
+for subchart_option in dex.configSecret.create dex.ingress.enabled dex.podDisruptionBudget.enabled; do
+  if schema_error=$(checksum --set "$subchart_option=true" 2>&1); then
+    fail "$subchart_option=true was accepted"
+  fi
+  [[ $schema_error == *"values don't meet the specifications of the schema"* &&
+     $schema_error == *"${subchart_option##*.}"* && $schema_error == *"false"* ]] ||
+    fail "expected schema rejection for $subchart_option=true: $schema_error"
+done
 other_issuer=$(checksum --set oidc.issuerAddress=dex.other.example.test)
 with_client=$(checksum --set-json "oidc.extraStaticClients=$inline")
 with_referenced=$(checksum --set-json "oidc.extraStaticClients=$referenced")

@@ -10,6 +10,8 @@ In addition to Dex itself, this app provides [Dex K8s Authenticator](https://git
 
 ## Installing
 
+Read the [Kubernetes API upgrade notes](docs/kubernetes-api-upgrade.md) before upgrading a release that contains removed API versions.
+
 There are several ways to install this app.
 
 1. Creating a Flux HelmRelease in the management cluster, as described in [deploying an app with a HelmRelease](https://docs.giantswarm.io/tutorials/fleet-management/app-platform/deploy-app-helmrelease/).

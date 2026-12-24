@@ -1255,6 +1255,10 @@
             }
           ],
           "description": "Grant types this connector may be used with (Dex's connector grantTypes); empty allows every connector grant type. The client_credentials grant uses no connector and is not allowed here."
+        },
+        "skipGroupsPrefixOnTokenExchange": {
+          "type": "boolean",
+          "description": "The groups of a token exchanged through this connector keep the names its issuer asserts, without the connector ID in front (Dex's connector skipGroupsPrefixOnTokenExchange). The issuer can then assert any group, so set it only for a Dex that prefixes its own groups."
         }
       },
       "required": [
@@ -1331,6 +1335,10 @@
             }
           ],
           "description": "Grant types this connector may be used with (Dex's connector grantTypes); empty allows every connector grant type. The client_credentials grant uses no connector and is not allowed here."
+        },
+        "skipGroupsPrefixOnTokenExchange": {
+          "type": "boolean",
+          "description": "The groups of a token exchanged through this connector keep the names its issuer asserts, without the connector ID in front (Dex's connector skipGroupsPrefixOnTokenExchange). The issuer can then assert any group, so set it only for a Dex that prefixes its own groups."
         }
       },
       "required": [

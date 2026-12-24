@@ -119,3 +119,27 @@ tests:
                     items:
                       - key: client-secret
                         path: DEX_CONNECTOR_SECRET_FEDERATION
+
+  - it: skips the groups prefix on token exchange only for the connectors that ask for it
+    set:
+      oidc.giantswarm.connectors:
+        hub:
+          connectorType: oidc
+          connectorName: Hub
+          skipGroupsPrefixOnTokenExchange: true
+          config:
+            issuer: https://hub.example.test
+      oidc.customer.connectors:
+        - id: customer
+          connectorType: oidc
+          connectorName: Customer
+          connectorConfig: "issuer: https://customer.example.test"
+    asserts:
+      - template: templates/secret-gs.yaml
+        matchRegex:
+          path: stringData["config.yaml"]
+          pattern: "id: hub\n  name: Hub\n  skipGroupsPrefixOnTokenExchange: true\n  config:"
+      - template: templates/secret-gs.yaml
+        matchRegex:
+          path: stringData["config.yaml"]
+          pattern: "id: customer\n  name: Customer\n  config:"

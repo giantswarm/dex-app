@@ -147,6 +147,24 @@ By default an `oidc` connector accepts, on token exchange, an ID token the upstr
 
 The option needs a Dex image containing giantswarm/dex#112 (`2.46.1-gs.10` or later), which carries dexidp/dex#5165.
 
+#### Groups on token exchange
+
+Dex puts the connector ID in front of every group, also in the tokens it issues on token exchange. When the connector's issuer is another Dex that already does this, set `skipGroupsPrefixOnTokenExchange: true` on the connector, and exchanged tokens keep names like `giantswarm-ad:<group>`:
+
+```yaml
+    connectors:
+      giantswarm-hub:
+        connectorType: oidc
+        connectorName: Hub
+        skipGroupsPrefixOnTokenExchange: true
+        config:
+          issuer: https://dex.<HUB_BASE_DOMAIN>
+```
+
+Never set it for an identity provider someone else controls: it could then assert any group, `giantswarm-ad:<group>` included. Logins through the connector always get the prefix.
+
+The option needs a Dex image containing giantswarm/dex#114. An older image ignores it and never adds the prefix on token exchange.
+
 ### Installing the Chart in Giant Swarm workload clusters
 
 The app is installed in workload clusters, via our [app platform](https://docs.giantswarm.io/tutorials/fleet-management/app-platform/).

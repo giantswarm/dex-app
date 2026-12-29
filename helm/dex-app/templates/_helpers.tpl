@@ -5,6 +5,13 @@ Expand the name of the chart.
 dex
 {{- end }}
 
+{{- define "dexk8sauth.customer.path" -}}
+{{- if gt (len (.values.oidc.customer.connectors | default list)) 1 -}}
+{{- printf "/connectors/%s/" .id -}}
+{{- else -}}/
+{{- end -}}
+{{- end -}}
+
 {{/*
 Namespace for all resources to be installed into
 If not defined in values file then the helm release namespace is used

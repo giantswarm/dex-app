@@ -4,12 +4,30 @@ templates:
   - templates/pdb.yaml
   - templates/secret-gs.yaml
   - charts/dex/templates/deployment.yaml
-capabilities:
-  apiVersions:
-    - policy/v1/PodDisruptionBudget
 set:
   oidc.issuerAddress: dex.example.test
 tests:
+  - it: allows unhealthy pod eviction on Kubernetes 1.31
+    template: templates/pdb.yaml
+    capabilities:
+      majorVersion: 1
+      minorVersion: 31
+    asserts:
+      - equal:
+          path: spec.unhealthyPodEvictionPolicy
+          value: AlwaysAllow
+      - notExists:
+          path: metadata.annotations
+
+  - it: preserves compatibility with Kubernetes 1.25
+    template: templates/pdb.yaml
+    capabilities:
+      majorVersion: 1
+      minorVersion: 25
+    asserts:
+      - notExists:
+          path: spec.unhealthyPodEvictionPolicy
+
   - it: runs two replicas by default
     template: templates/deployment.yaml
     asserts:

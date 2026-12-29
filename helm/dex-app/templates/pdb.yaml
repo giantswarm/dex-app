@@ -1,11 +1,17 @@
-{{- if .Capabilities.APIVersions.Has "policy/v1/PodDisruptionBudget" }}
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
   name: {{ include "resource.dex.name" . }}
+  {{- if not (semverCompare ">=1.31.0-0" .Capabilities.KubeVersion.Version) }}
+  annotations:
+    ignore-check.kube-linter.io/pdb-unhealthy-pod-eviction-policy: unhealthyPodEvictionPolicy is stable from Kubernetes 1.31; this chart also supports older versions.
+  {{- end }}
   labels:
     {{- include "dex.labels" . | nindent 4 }}
 spec:
+  {{- if semverCompare ">=1.31.0-0" .Capabilities.KubeVersion.Version }}
+  unhealthyPodEvictionPolicy: AlwaysAllow
+  {{- end }}
   {{- if or (gt (int .Values.dex.replicaCount) 1) .Values.dex.autoscaling.enabled }}
   # Keep one pod serving: an eviction waits until another replica is Ready,
   # so a drain or a consolidation never leaves the identity provider down.
@@ -20,4 +26,3 @@ spec:
     # every release and would leave the budget selecting no pod.
     matchLabels:
       {{- include "dex.selectorLabels" . | nindent 6 }}
-{{- end }}

@@ -41,7 +41,7 @@ spec:
     {{- tpl (toYaml $route.additionalRules) $ | nindent 4 }}
     {{- end }}
     - backendRefs:
-        - name: {{ include "dex.name" . }}
+        - name: {{ include "dex.fullname" .Subcharts.dex }}
           port: {{ $svcPort }}
       {{- with $route.filters }}
       filters:

@@ -10,6 +10,8 @@ In addition to Dex itself, this app provides [Dex K8s Authenticator](https://git
 
 ## Installing
 
+See the [upgrade notes](docs/upgrading.md) for ServiceAccount naming and resource ownership.
+
 There are several ways to install this app.
 
 1. Creating a Flux HelmRelease in the management cluster, as described in [deploying an app with a HelmRelease](https://docs.giantswarm.io/tutorials/fleet-management/app-platform/deploy-app-helmrelease/).

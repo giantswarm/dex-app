@@ -17,6 +17,8 @@ There are several ways to install this app.
 
 ## Configuring
 
+See [authenticator configuration](docs/authenticator-configuration.md) for logo overrides, configuration rollouts and removed volume settings.
+
 You provide your configration via a custom `values.yaml` file. Here is an example using the connector for Azure Active Directory. More connector examples can be found below.
 
 ```yaml

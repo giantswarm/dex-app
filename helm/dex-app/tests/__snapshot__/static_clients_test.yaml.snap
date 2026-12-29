@@ -19,7 +19,7 @@ renders the configuration and the container environment of inline clients unchan
       oidcGroupsPrefix: true
       frontend:
         dir: /srv/dex/web
-        logoURL: https://s.giantswarm.io/brand/1/logo.svg
+        logoURL: "https://s.giantswarm.io/brand/1/logo.svg"
       issuer: https://dex.example.test
       signer:
         type: local

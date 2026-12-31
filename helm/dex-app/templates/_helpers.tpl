@@ -291,17 +291,6 @@ idJAGPolicies: {{ . | toJson }}
 {{- if .public -}}
 {{- fail (printf "client %s: a public client cannot have idJAGPolicies" $id) -}}
 {{- end -}}
-{{- $allowedAudiences := .idJAGPolicies.allowedAudiences -}}
-{{- range $audience, $_ := .idJAGPolicies.audienceClientIDs -}}
-{{- if not (has $audience $allowedAudiences) -}}
-{{- fail (printf "client %s: idJAGPolicies.audienceClientIDs key %s must be in allowedAudiences" $id $audience) -}}
-{{- end -}}
-{{- end -}}
-{{- range $audience, $_ := .idJAGPolicies.audienceClaims -}}
-{{- if not (has $audience $allowedAudiences) -}}
-{{- fail (printf "client %s: idJAGPolicies.audienceClaims key %s must be in allowedAudiences" $id $audience) -}}
-{{- end -}}
-{{- end -}}
 {{- end -}}
 {{- end -}}
 {{- end -}}

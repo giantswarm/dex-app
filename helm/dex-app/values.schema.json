@@ -674,6 +674,56 @@
                 ]
               },
               "uniqueItems": true
+            },
+            "delegation": {
+              "type": "array",
+              "description": "Dex oauth2.tokenExchange.delegation: the clients that may send an actor_token next to the subject_token (RFC 8693). The issued token names the actor in its act claim.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "clientID": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The client that exchanges the tokens."
+                  },
+                  "actorConnectors": {
+                    "type": "array",
+                    "description": "IDs of the connectors that may verify this client's actor tokens.",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  },
+                  "allowedAudiences": {
+                    "type": "array",
+                    "description": "Client IDs a delegated token may name with the audience parameter, besides the client's own ID.",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "uniqueItems": true
+                  },
+                  "allowedScopes": {
+                    "type": "array",
+                    "description": "Scopes a delegated token may carry beyond Dex's standard scopes. Name targets with allowedAudiences, not with an audience scope.",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "not": {
+                        "pattern": "^audience:server:client_id:"
+                      }
+                    },
+                    "uniqueItems": true
+                  }
+                },
+                "required": [
+                  "clientID",
+                  "actorConnectors"
+                ],
+                "additionalProperties": false
+              }
             }
           },
           "additionalProperties": false

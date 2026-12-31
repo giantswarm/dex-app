@@ -260,6 +260,10 @@ oidc:
     # set `idJAGPolicies`. Empty leaves ID-JAG issuance off; ID and access
     # tokens stay exchangeable either way.
     tokenTypes: []
+    # -- Clients that may send an `actor_token` next to the `subject_token`,
+    # rendered as Dex's `oauth2.tokenExchange.delegation`. See
+    # docs/token-exchange-delegation.md.
+    delegation: []
   signer:
     # -- How often Dex rotates its signing keys, rendered as Dex's
     # `signer.config.keysRotationPeriod`. Empty falls back to the deprecated

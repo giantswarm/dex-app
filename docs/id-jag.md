@@ -91,9 +91,9 @@ clients' access tokens before enabling their policies.
 These settings configure only Dex's IdP Authorization Server role. They do
 not implement ID-JAG redemption, MCP authorization discovery, per-resource
 access-token validation, user or group access policy, or A2A authentication.
-This issuance path accepts Dex ID tokens issued to the requesting client. The
-chart has no setting for Dex's token exchange delegation, so an ID-JAG names no
-actor. Refresh-token subjects and multiple resources are not supported. This
+This issuance path accepts Dex ID tokens issued to the requesting client. With
+an `actor_token` the ID-JAG names the actor in `act`, see
+[token exchange delegation](token-exchange-delegation.md). Refresh-token subjects and multiple resources are not supported. This
 flow uses `scope` and `resource`, not Rich Authorization Requests: Dex refuses
 a request with `authorization_details`.
 The Resource Authorization Server must validate the resource and scopes.

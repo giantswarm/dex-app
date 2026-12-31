@@ -270,6 +270,22 @@ idJAGPolicies: {{ . | toJson }}
 {{- $_ := set $known $id true -}}
 {{- end -}}
 {{- end -}}
+{{- $delegating := dict -}}
+{{- range .Values.oidc.tokenExchange.delegation -}}
+{{- $id := .clientID -}}
+{{- if hasKey $delegating $id -}}
+{{- fail (printf "oidc.tokenExchange.delegation: client %s is listed twice" $id) -}}
+{{- end -}}
+{{- $_ := set $delegating $id true -}}
+{{- range .actorConnectors -}}
+{{- if not (hasKey $known .) -}}
+{{- fail (printf "oidc.tokenExchange.delegation: client %s: unknown actorConnectors id %s" $id .) -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- if and $delegating .Values.oidc.grantTypes (not (has "urn:ietf:params:oauth:grant-type:token-exchange" .Values.oidc.grantTypes)) -}}
+{{- fail "oidc.tokenExchange.delegation requires urn:ietf:params:oauth:grant-type:token-exchange in oidc.grantTypes" -}}
+{{- end -}}
 {{- $clients := include "dex.extraStaticClients" .Values.oidc.extraStaticClients | fromYamlArray -}}
 {{- range $name, $client := .Values.oidc.staticClients -}}
 {{- $clients = append $clients (merge (dict "id" $name "public" (has $name (list "grafana" "gsCLIAuth" "happa"))) (deepCopy $client)) -}}

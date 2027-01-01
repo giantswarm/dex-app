@@ -9,14 +9,9 @@ ID-JAG to the Resource Authorization Server using the
 That authorization server issues the access token the client uses at the
 protected resource, such as an MCP server.
 
-Issuance is off by default. The bundled Dex image, `2.46.1-gs.10`, contains
-[giantswarm/dex#109](https://github.com/giantswarm/dex/pull/109), including
-upstream dexidp/dex#4611, dexidp/dex#5150, dexidp/dex#5179,
-dexidp/dex#5180 and dexidp/dex#5181, and
-[giantswarm/dex#110](https://github.com/giantswarm/dex/pull/110), carrying
-dexidp/dex#5239, and
-[giantswarm/dex#111](https://github.com/giantswarm/dex/pull/111), carrying
-dexidp/dex#5267. Enabling issuance needs two settings:
+Issuance is off by default. `idJAGPolicies.audiences` needs a Dex built from
+upstream's `master` after [dexidp/dex#5319](https://github.com/dexidp/dex/pull/5319).
+Enabling issuance needs two settings:
 
 - `oidc.tokenExchange.tokenTypes` lists `urn:ietf:params:oauth:token-type:id-jag`.
 - Each client that may obtain ID-JAGs sets `idJAGPolicies`: the audiences
@@ -35,10 +30,10 @@ authentication at the Resource Authorization Server are independent.
 
 | Setting or parameter | Meaning |
 |---|---|
-| `idJAGPolicies.allowedAudiences` | Resource Authorization Server issuer identifiers, matching the ID-JAG `aud` claim. These are not MCP resource identifiers. |
-| `idJAGPolicies.allowedScopes` | Scopes Dex may include for this client across its allowed audiences. Requested scopes are intersected with this list; an entirely refused nonempty request fails. An omitted scope requests an unscoped grant, even when the list is empty. The Resource Authorization Server applies its own policy. |
-| `idJAGPolicies.audienceClientIDs` | Each allowed issuer's registration of this client, used as the ID-JAG `client_id`. Omit an entry only when that ID equals the client's Dex ID. |
-| `idJAGPolicies.audienceClaims` | Per allowed issuer, the subject ID token claims copied into its ID-JAGs; only `groups`. With a verified email the ID-JAG also carries `email_verified`. |
+| `idJAGPolicies.audiences` | One entry per Resource Authorization Server the client may request an ID-JAG for. The key is that server's issuer identifier, matching the ID-JAG `aud` claim, not an MCP resource identifier. |
+| `audiences.<issuer>.scopes` | Scopes Dex may include for this client at that audience. Requested scopes are intersected with this list; an entirely refused nonempty request fails. An omitted scope requests an unscoped grant, even when the list is empty. The Resource Authorization Server applies its own policy. |
+| `audiences.<issuer>.clientID` | This client's registration at that issuer, used as the ID-JAG `client_id`. Omit it only when that ID equals the client's Dex ID. |
+| `audiences.<issuer>.claims` | The subject ID token claims copied into the ID-JAGs for that issuer; only `groups`. With a verified email the ID-JAG also carries `email_verified`. |
 | Token request `resource` | The protected resource identifier, distinct from `audience`. MCP clients must send the discovered resource identifier unchanged. Dex supports one resource per ID-JAG request. |
 | Token request `connector_id` | Optional. Dex's extension naming the connector that issued the subject ID token; without it Dex reads the connector from the token. When sent it must match. This is not an OAuth-standard parameter. |
 
@@ -59,12 +54,10 @@ oidc:
     muster:
       grantTypes: [authorization_code, refresh_token]
       idJAGPolicies:
-        allowedAudiences:
-        - https://authorization.example.com
-        allowedScopes:
-        - mcp
-        audienceClientIDs:
-          https://authorization.example.com: muster-backend-client
+        audiences:
+          https://authorization.example.com:
+            clientID: muster-backend-client
+            scopes: [mcp]
 ```
 
 This example stages the policy on an already configured confidential `muster`
@@ -98,10 +91,9 @@ clients' access tokens before enabling their policies.
 These settings configure only Dex's IdP Authorization Server role. They do
 not implement ID-JAG redemption, MCP authorization discovery, per-resource
 access-token validation, user or group access policy, or A2A authentication.
-This issuance path accepts Dex ID tokens issued to the requesting client. It
-does not implement actor-token delegation, refresh-token subjects, multiple
-resources, or group claims. This flow uses `scope` and `resource`, not Rich
-Authorization Requests. Do not send `authorization_details`: the carried
-upstream implementation ignores it. Its rejection is addressed separately in
-[dexidp/dex#5237](https://github.com/dexidp/dex/pull/5237) and is not carried here.
+This issuance path accepts Dex ID tokens issued to the requesting client. With
+an `actor_token` the ID-JAG names the actor in `act`, see
+[token exchange delegation](token-exchange-delegation.md). Refresh-token subjects and multiple resources are not supported. This
+flow uses `scope` and `resource`, not Rich Authorization Requests: Dex refuses
+a request with `authorization_details`.
 The Resource Authorization Server must validate the resource and scopes.

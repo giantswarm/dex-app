@@ -674,6 +674,56 @@
                 ]
               },
               "uniqueItems": true
+            },
+            "delegation": {
+              "type": "array",
+              "description": "Dex oauth2.tokenExchange.delegation: the clients that may send an actor_token next to the subject_token (RFC 8693). The issued token names the actor in its act claim.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "clientID": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The client that exchanges the tokens."
+                  },
+                  "actorConnectors": {
+                    "type": "array",
+                    "description": "IDs of the connectors that may verify this client's actor tokens.",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  },
+                  "allowedAudiences": {
+                    "type": "array",
+                    "description": "Client IDs a delegated token may name with the audience parameter, besides the client's own ID.",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "uniqueItems": true
+                  },
+                  "allowedScopes": {
+                    "type": "array",
+                    "description": "Scopes a delegated token may carry beyond Dex's standard scopes. Name targets with allowedAudiences, not with an audience scope.",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "not": {
+                        "pattern": "^audience:server:client_id:"
+                      }
+                    },
+                    "uniqueItems": true
+                  }
+                },
+                "required": [
+                  "clientID",
+                  "actorConnectors"
+                ],
+                "additionalProperties": false
+              }
             }
           },
           "additionalProperties": false
@@ -1406,50 +1456,50 @@
     },
     "idJAGPolicies": {
       "type": "object",
-      "description": "Upstream Dex client policy for ID-JAG issuance. allowedAudiences identifies Resource Authorization Server issuers, not protected resource URLs. Requires the id-jag token type in oidc.tokenExchange.tokenTypes and a confidential client.",
+      "description": "Upstream Dex client policy for ID-JAG issuance, one entry per audience. Requires the id-jag token type in oidc.tokenExchange.tokenTypes and a confidential client.",
       "properties": {
-        "allowedAudiences": {
-          "type": "array",
-          "items": {
-            "type": "string",
+        "audiences": {
+          "type": "object",
+          "description": "Maps a Resource Authorization Server issuer, not a protected resource URL, to what the client may request there.",
+          "minProperties": 1,
+          "propertyNames": {
             "minLength": 1
           },
-          "minItems": 1,
-          "uniqueItems": true
-        },
-        "allowedScopes": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          },
-          "uniqueItems": true
-        },
-        "audienceClientIDs": {
-          "type": "object",
-          "description": "Maps an allowed Resource Authorization Server issuer to this client's identifier registered there (the ID-JAG client_id claim). Without an entry Dex uses the requesting client's own ID.",
           "additionalProperties": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
-        "audienceClaims": {
-          "type": "object",
-          "description": "Maps an allowed Resource Authorization Server issuer to the subject ID token claims Dex copies into the ID-JAGs issued for it. Only groups is supported.",
-          "additionalProperties": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "groups"
-              ]
+            "type": "object",
+            "properties": {
+              "clientID": {
+                "type": "string",
+                "minLength": 1,
+                "description": "This client's identifier registered at that issuer (the ID-JAG client_id claim). Without it Dex uses the requesting client's own ID."
+              },
+              "scopes": {
+                "type": "array",
+                "description": "Scopes Dex may include in the ID-JAGs for that issuer.",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "uniqueItems": true
+              },
+              "claims": {
+                "type": "array",
+                "description": "Subject ID token claims Dex copies into the ID-JAGs for that issuer. Only groups is supported.",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "groups"
+                  ]
+                },
+                "uniqueItems": true
+              }
             },
-            "uniqueItems": true
+            "additionalProperties": false
           }
         }
       },
       "required": [
-        "allowedAudiences"
+        "audiences"
       ],
       "additionalProperties": false
     }

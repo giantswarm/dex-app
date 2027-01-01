@@ -1,0 +1,76 @@
+suite: token exchange delegation
+templates:
+  - templates/secret-gs.yaml
+values:
+  - ./values/inline-static-clients.yaml
+set:
+  oidc.giantswarm.connectors:
+    agents:
+      connectorName: Agents
+      connectorType: oidc
+      connectorConfig: "issuer: https://agents.example.test"
+tests:
+  - it: leaves delegation off by default
+    asserts:
+      - notMatchRegex:
+          path: stringData["config.yaml"]
+          pattern: 'delegation:'
+
+  - it: renders the delegation policies without a token type
+    set:
+      oidc.tokenExchange.delegation:
+        - clientID: gateway
+          actorConnectors: [agents]
+          allowedAudiences: [backend]
+          allowedScopes: [tools:read]
+    asserts:
+      - matchRegex:
+          path: stringData["config.yaml"]
+          pattern: 'oauth2:\n(  .*\n)*?  tokenExchange:\n    delegation: \[\{"actorConnectors":\["agents"\],"allowedAudiences":\["backend"\],"allowedScopes":\["tools:read"\],"clientID":"gateway"\}\]'
+
+  - it: refuses an actor connector that is not configured
+    set:
+      oidc.tokenExchange.delegation:
+        - clientID: gateway
+          actorConnectors: [unknown]
+    asserts:
+      - failedTemplate:
+          errorPattern: 'client gateway: unknown actorConnectors id unknown'
+
+  - it: refuses a client listed twice
+    set:
+      oidc.tokenExchange.delegation:
+        - clientID: gateway
+          actorConnectors: [agents]
+        - clientID: gateway
+          actorConnectors: [agents]
+    asserts:
+      - failedTemplate:
+          errorPattern: 'client gateway is listed twice'
+
+  - it: refuses delegation when server grants exclude token exchange
+    set:
+      oidc.grantTypes: [authorization_code]
+      oidc.tokenExchange.delegation:
+        - clientID: gateway
+          actorConnectors: [agents]
+    asserts:
+      - failedTemplate:
+          errorPattern: 'oidc.tokenExchange.delegation requires'
+
+  - it: refuses a policy without actor connectors
+    set:
+      oidc.tokenExchange.delegation:
+        - clientID: gateway
+          actorConnectors: []
+    asserts:
+      - failedTemplate: {}
+
+  - it: refuses an audience scope
+    set:
+      oidc.tokenExchange.delegation:
+        - clientID: gateway
+          actorConnectors: [agents]
+          allowedScopes: ["audience:server:client_id:backend"]
+    asserts:
+      - failedTemplate: {}

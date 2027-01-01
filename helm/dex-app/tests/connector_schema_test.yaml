@@ -424,3 +424,10 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: "values don't meet the specifications of the schema"
+
+  - it: rejects a skipGroupsPrefixOnTokenExchange that is not a boolean
+    set:
+      oidc.giantswarm.connectors: {"federation":{"connectorType":"oidc","connectorName":"Federation","skipGroupsPrefixOnTokenExchange":"yes","config":{"issuer":"https://hub.example.test"}}}
+    asserts:
+      - failedTemplate:
+          errorPattern: "values don't meet the specifications of the schema"

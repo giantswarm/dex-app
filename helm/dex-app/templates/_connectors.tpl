@@ -30,6 +30,9 @@
 {{- with $connector.grantTypes }}
   grantTypes: {{ . | toJson }}
 {{- end }}
+{{- if $connector.skipGroupsPrefixOnTokenExchange }}
+  skipGroupsPrefixOnTokenExchange: true
+{{- end }}
   config:
 {{- if hasKey $connector "config" -}}
 {{- $config := deepCopy $connector.config -}}
